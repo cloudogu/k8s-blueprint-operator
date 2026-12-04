@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [v3.4.1] - 2026-12-04
 ### Changed
 - [#161] Update makefiles to v11.2.0, golangci-lint to v2.15.0 and ces-build-lib to 6.1.0
 - [#161] Migrate mockery configuration to mockery v3 and regenerate mocks
