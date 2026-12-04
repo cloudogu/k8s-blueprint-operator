@@ -469,13 +469,15 @@ func (_c *mockSecretClient_List_Call) RunAndReturn(run func(ctx context.Context,
 
 // Patch provides a mock function for the type mockSecretClient
 func (_mock *mockSecretClient) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v10.PatchOptions, subresources ...string) (*v11.Secret, error) {
-	var tmpRet mock.Arguments
-	if len(subresources) > 0 {
-		tmpRet = _mock.Called(ctx, name, pt, data, opts, subresources)
-	} else {
-		tmpRet = _mock.Called(ctx, name, pt, data, opts)
+	// string
+	_va := make([]any, len(subresources))
+	for _i := range subresources {
+		_va[_i] = subresources[_i]
 	}
-	ret := tmpRet
+	var _ca []any
+	_ca = append(_ca, ctx, name, pt, data, opts)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Patch")
@@ -541,9 +543,11 @@ func (_c *mockSecretClient_Patch_Call) Run(run func(ctx context.Context, name st
 			arg4 = args[4].(v10.PatchOptions)
 		}
 		var arg5 []string
-		var variadicArgs []string
-		if len(args) > 5 {
-			variadicArgs = args[5].([]string)
+		variadicArgs := make([]string, len(args)-5)
+		for i, a := range args[5:] {
+			if a != nil {
+				variadicArgs[i] = a.(string)
+			}
 		}
 		arg5 = variadicArgs
 		run(

@@ -53,12 +53,10 @@ func (_m *mockEventRecorder) EXPECT() *mockEventRecorder_Expecter {
 
 // AnnotatedEventf provides a mock function for the type mockEventRecorder
 func (_mock *mockEventRecorder) AnnotatedEventf(object runtime.Object, annotations map[string]string, eventtype string, reason string, messageFmt string, args ...interface{}) {
-	if len(args) > 0 {
-		_mock.Called(object, annotations, eventtype, reason, messageFmt, args)
-	} else {
-		_mock.Called(object, annotations, eventtype, reason, messageFmt)
-	}
-
+	var _ca []any
+	_ca = append(_ca, object, annotations, eventtype, reason, messageFmt)
+	_ca = append(_ca, args...)
+	_mock.Called(_ca...)
 	return
 }
 
@@ -102,9 +100,11 @@ func (_c *mockEventRecorder_AnnotatedEventf_Call) Run(run func(object runtime.Ob
 			arg4 = args[4].(string)
 		}
 		var arg5 []interface{}
-		var variadicArgs []interface{}
-		if len(args) > 5 {
-			variadicArgs = args[5].([]interface{})
+		variadicArgs := make([]interface{}, len(args)-5)
+		for i, a := range args[5:] {
+			if a != nil {
+				variadicArgs[i] = a.(interface{})
+			}
 		}
 		arg5 = variadicArgs
 		run(
@@ -189,12 +189,10 @@ func (_c *mockEventRecorder_Event_Call) RunAndReturn(run func(object runtime.Obj
 
 // Eventf provides a mock function for the type mockEventRecorder
 func (_mock *mockEventRecorder) Eventf(object runtime.Object, eventtype string, reason string, messageFmt string, args ...interface{}) {
-	if len(args) > 0 {
-		_mock.Called(object, eventtype, reason, messageFmt, args)
-	} else {
-		_mock.Called(object, eventtype, reason, messageFmt)
-	}
-
+	var _ca []any
+	_ca = append(_ca, object, eventtype, reason, messageFmt)
+	_ca = append(_ca, args...)
+	_mock.Called(_ca...)
 	return
 }
 
@@ -233,9 +231,11 @@ func (_c *mockEventRecorder_Eventf_Call) Run(run func(object runtime.Object, eve
 			arg3 = args[3].(string)
 		}
 		var arg4 []interface{}
-		var variadicArgs []interface{}
-		if len(args) > 4 {
-			variadicArgs = args[4].([]interface{})
+		variadicArgs := make([]interface{}, len(args)-4)
+		for i, a := range args[4:] {
+			if a != nil {
+				variadicArgs[i] = a.(interface{})
+			}
 		}
 		arg4 = variadicArgs
 		run(
@@ -639,13 +639,15 @@ func (_c *mockBlueprintInterface_List_Call) RunAndReturn(run func(ctx context.Co
 
 // Patch provides a mock function for the type mockBlueprintInterface
 func (_mock *mockBlueprintInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string) (*v3.Blueprint, error) {
-	var tmpRet mock.Arguments
-	if len(subresources) > 0 {
-		tmpRet = _mock.Called(ctx, name, pt, data, opts, subresources)
-	} else {
-		tmpRet = _mock.Called(ctx, name, pt, data, opts)
+	// string
+	_va := make([]any, len(subresources))
+	for _i := range subresources {
+		_va[_i] = subresources[_i]
 	}
-	ret := tmpRet
+	var _ca []any
+	_ca = append(_ca, ctx, name, pt, data, opts)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Patch")
@@ -711,9 +713,11 @@ func (_c *mockBlueprintInterface_Patch_Call) Run(run func(ctx context.Context, n
 			arg4 = args[4].(v1.PatchOptions)
 		}
 		var arg5 []string
-		var variadicArgs []string
-		if len(args) > 5 {
-			variadicArgs = args[5].([]string)
+		variadicArgs := make([]string, len(args)-5)
+		for i, a := range args[5:] {
+			if a != nil {
+				variadicArgs[i] = a.(string)
+			}
 		}
 		arg5 = variadicArgs
 		run(
@@ -1334,13 +1338,15 @@ func (_c *mockBlueprintMaskInterface_List_Call) RunAndReturn(run func(ctx contex
 
 // Patch provides a mock function for the type mockBlueprintMaskInterface
 func (_mock *mockBlueprintMaskInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string) (*v3.BlueprintMask, error) {
-	var tmpRet mock.Arguments
-	if len(subresources) > 0 {
-		tmpRet = _mock.Called(ctx, name, pt, data, opts, subresources)
-	} else {
-		tmpRet = _mock.Called(ctx, name, pt, data, opts)
+	// string
+	_va := make([]any, len(subresources))
+	for _i := range subresources {
+		_va[_i] = subresources[_i]
 	}
-	ret := tmpRet
+	var _ca []any
+	_ca = append(_ca, ctx, name, pt, data, opts)
+	_ca = append(_ca, _va...)
+	ret := _mock.Called(_ca...)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Patch")
@@ -1406,9 +1412,11 @@ func (_c *mockBlueprintMaskInterface_Patch_Call) Run(run func(ctx context.Contex
 			arg4 = args[4].(v1.PatchOptions)
 		}
 		var arg5 []string
-		var variadicArgs []string
-		if len(args) > 5 {
-			variadicArgs = args[5].([]string)
+		variadicArgs := make([]string, len(args)-5)
+		for i, a := range args[5:] {
+			if a != nil {
+				variadicArgs[i] = a.(string)
+			}
 		}
 		arg5 = variadicArgs
 		run(

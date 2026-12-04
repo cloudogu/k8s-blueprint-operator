@@ -60,12 +60,10 @@ func (_m *mockEventRecorder) EXPECT() *mockEventRecorder_Expecter {
 
 // AnnotatedEventf provides a mock function for the type mockEventRecorder
 func (_mock *mockEventRecorder) AnnotatedEventf(object runtime.Object, annotations map[string]string, eventtype string, reason string, messageFmt string, args ...interface{}) {
-	if len(args) > 0 {
-		_mock.Called(object, annotations, eventtype, reason, messageFmt, args)
-	} else {
-		_mock.Called(object, annotations, eventtype, reason, messageFmt)
-	}
-
+	var _ca []any
+	_ca = append(_ca, object, annotations, eventtype, reason, messageFmt)
+	_ca = append(_ca, args...)
+	_mock.Called(_ca...)
 	return
 }
 
@@ -109,9 +107,11 @@ func (_c *mockEventRecorder_AnnotatedEventf_Call) Run(run func(object runtime.Ob
 			arg4 = args[4].(string)
 		}
 		var arg5 []interface{}
-		var variadicArgs []interface{}
-		if len(args) > 5 {
-			variadicArgs = args[5].([]interface{})
+		variadicArgs := make([]interface{}, len(args)-5)
+		for i, a := range args[5:] {
+			if a != nil {
+				variadicArgs[i] = a.(interface{})
+			}
 		}
 		arg5 = variadicArgs
 		run(
@@ -196,12 +196,10 @@ func (_c *mockEventRecorder_Event_Call) RunAndReturn(run func(object runtime.Obj
 
 // Eventf provides a mock function for the type mockEventRecorder
 func (_mock *mockEventRecorder) Eventf(object runtime.Object, eventtype string, reason string, messageFmt string, args ...interface{}) {
-	if len(args) > 0 {
-		_mock.Called(object, eventtype, reason, messageFmt, args)
-	} else {
-		_mock.Called(object, eventtype, reason, messageFmt)
-	}
-
+	var _ca []any
+	_ca = append(_ca, object, eventtype, reason, messageFmt)
+	_ca = append(_ca, args...)
+	_mock.Called(_ca...)
 	return
 }
 
@@ -240,9 +238,11 @@ func (_c *mockEventRecorder_Eventf_Call) Run(run func(object runtime.Object, eve
 			arg3 = args[3].(string)
 		}
 		var arg4 []interface{}
-		var variadicArgs []interface{}
-		if len(args) > 4 {
-			variadicArgs = args[4].([]interface{})
+		variadicArgs := make([]interface{}, len(args)-4)
+		for i, a := range args[4:] {
+			if a != nil {
+				variadicArgs[i] = a.(interface{})
+			}
 		}
 		arg4 = variadicArgs
 		run(
@@ -1265,12 +1265,10 @@ func (_c *mockLogSink_Enabled_Call) RunAndReturn(run func(level int) bool) *mock
 
 // Error provides a mock function for the type mockLogSink
 func (_mock *mockLogSink) Error(err error, msg string, keysAndValues ...any) {
-	if len(keysAndValues) > 0 {
-		_mock.Called(err, msg, keysAndValues)
-	} else {
-		_mock.Called(err, msg)
-	}
-
+	var _ca []any
+	_ca = append(_ca, err, msg)
+	_ca = append(_ca, keysAndValues...)
+	_mock.Called(_ca...)
 	return
 }
 
@@ -1299,9 +1297,11 @@ func (_c *mockLogSink_Error_Call) Run(run func(err error, msg string, keysAndVal
 			arg1 = args[1].(string)
 		}
 		var arg2 []any
-		var variadicArgs []any
-		if len(args) > 2 {
-			variadicArgs = args[2].([]any)
+		variadicArgs := make([]any, len(args)-2)
+		for i, a := range args[2:] {
+			if a != nil {
+				variadicArgs[i] = a.(any)
+			}
 		}
 		arg2 = variadicArgs
 		run(
@@ -1325,12 +1325,10 @@ func (_c *mockLogSink_Error_Call) RunAndReturn(run func(err error, msg string, k
 
 // Info provides a mock function for the type mockLogSink
 func (_mock *mockLogSink) Info(level int, msg string, keysAndValues ...any) {
-	if len(keysAndValues) > 0 {
-		_mock.Called(level, msg, keysAndValues)
-	} else {
-		_mock.Called(level, msg)
-	}
-
+	var _ca []any
+	_ca = append(_ca, level, msg)
+	_ca = append(_ca, keysAndValues...)
+	_mock.Called(_ca...)
 	return
 }
 
@@ -1359,9 +1357,11 @@ func (_c *mockLogSink_Info_Call) Run(run func(level int, msg string, keysAndValu
 			arg1 = args[1].(string)
 		}
 		var arg2 []any
-		var variadicArgs []any
-		if len(args) > 2 {
-			variadicArgs = args[2].([]any)
+		variadicArgs := make([]any, len(args)-2)
+		for i, a := range args[2:] {
+			if a != nil {
+				variadicArgs[i] = a.(any)
+			}
 		}
 		arg2 = variadicArgs
 		run(
@@ -1478,13 +1478,9 @@ func (_c *mockLogSink_WithName_Call) RunAndReturn(run func(name string) logr.Log
 
 // WithValues provides a mock function for the type mockLogSink
 func (_mock *mockLogSink) WithValues(keysAndValues ...any) logr.LogSink {
-	var tmpRet mock.Arguments
-	if len(keysAndValues) > 0 {
-		tmpRet = _mock.Called(keysAndValues)
-	} else {
-		tmpRet = _mock.Called()
-	}
-	ret := tmpRet
+	var _ca []any
+	_ca = append(_ca, keysAndValues...)
+	ret := _mock.Called(_ca...)
 
 	if len(ret) == 0 {
 		panic("no return value specified for WithValues")
@@ -1516,9 +1512,11 @@ func (_e *mockLogSink_Expecter) WithValues(keysAndValues ...any) *mockLogSink_Wi
 func (_c *mockLogSink_WithValues_Call) Run(run func(keysAndValues ...any)) *mockLogSink_WithValues_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 []any
-		var variadicArgs []any
-		if len(args) > 0 {
-			variadicArgs = args[0].([]any)
+		variadicArgs := make([]any, len(args)-0)
+		for i, a := range args[0:] {
+			if a != nil {
+				variadicArgs[i] = a.(any)
+			}
 		}
 		arg0 = variadicArgs
 		run(

@@ -2,6 +2,8 @@
 all: true
 recursive: true
 template: testify
+template-data:
+  unroll-variadic: true
 include-auto-generated: false
 
 dir: "{{.InterfaceDir}}"
