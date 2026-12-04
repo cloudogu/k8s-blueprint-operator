@@ -74,7 +74,7 @@ template-image-pull-policy: $(BINARY_YQ)
 .PHONY: kill-operator-pod
 kill-operator-pod:
 	@echo "Restarting k8s-blueprint-operator!"
-	@kubectl -n ${NAMESPACE} delete pods -l 'app.kubernetes.io/name=k8s-blueprint-operator'
+	@kubectl --context="${KUBE_CONTEXT_NAME}" -n ${NAMESPACE} delete pods -l 'app.kubernetes.io/name=k8s-blueprint-operator'
 
 ##@ Debug
 
