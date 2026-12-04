@@ -14,5 +14,4 @@ exclude-subpkg-regex:
 
 packages:
   github.com/cloudogu/k8s-blueprint-operator/v2:
-    config:
-      recursive: true
+    config: {}
