@@ -1,6 +1,6 @@
 module github.com/cloudogu/k8s-blueprint-operator/v2
 
-go 1.27.3
+go 1.27.4
 
 require (
 	github.com/Masterminds/semver/v3 v3.4.0

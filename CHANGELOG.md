@@ -6,7 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Security
-- Update to Go 1.27.3
+- Update to Go 1.27.4
 - Update makefiles to v11.2.0 and golangci-lint to v2.15.0
 - Migrate mockery configuration to mockery v3 and regenerate mocks
 
