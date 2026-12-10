@@ -622,6 +622,48 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, dogusNotUpToDate)
 	})
+	t.Run("ignore v3 dogus as they are not managed by blueprint", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"postgresql": {
+				Name:             postgresqlQualifiedName,
+				Version:          version3211,
+				InstalledVersion: version3211,
+				StartedAt:        timeJuly,
+			},
+			// v3 dogus are parsed without versions and their config cannot be loaded via the v2 config map name
+			"ldap": {
+				Name:   ldapQualifiedName,
+				IsV3:   true,
+				Health: ecosystem.AvailableHealthStatus,
+			},
+		}, nil)
+
+		globalConfigRepoMock := newMockGlobalConfigRepository(t)
+		globalConfigRepoMock.EXPECT().Get(testCtx).Return(config.GlobalConfig{Config: config.Config{LastUpdated: &timeMay}}, nil)
+		postgresDoguConf := config.DoguConfig{
+			DoguName: postgresqlQualifiedName.SimpleName,
+			Config:   config.Config{LastUpdated: &timeJune},
+		}
+		doguConfigRepoMock := newMockDoguConfigRepository(t)
+		doguConfigRepoMock.EXPECT().Get(testCtx, postgresqlQualifiedName.SimpleName).Return(postgresDoguConf, nil)
+		sensitveDoguConfigRepoMock := newMockSensitiveDoguConfigRepository(t)
+		sensitveDoguConfigRepoMock.EXPECT().Get(testCtx, postgresqlQualifiedName.SimpleName).Return(postgresDoguConf, nil)
+
+		useCase := &DoguInstallationUseCase{
+			doguRepo:                doguRepoMock,
+			globalConfigRepo:        globalConfigRepoMock,
+			doguConfigRepo:          doguConfigRepoMock,
+			sensitiveDoguConfigRepo: sensitveDoguConfigRepoMock,
+		}
+
+		// when
+		dogusNotUpToDate, err := useCase.CheckDogusUpToDate(testCtx)
+		// then
+		require.NoError(t, err)
+		require.Empty(t, dogusNotUpToDate)
+	})
 	t.Run("version is not up to date", func(t *testing.T) {
 		// given
 		doguRepoMock := newMockDoguInstallationRepository(t)
