@@ -80,7 +80,7 @@ func startOperator(
 		return fmt.Errorf("unable to start manager: %w", err)
 	}
 
-	var recorder eventRecorder = k8sManager.GetEventRecorderFor("k8s-blueprint-operator")
+	var recorder eventRecorder = k8sManager.GetEventRecorder("k8s-blueprint-operator")
 	bootstrap, err := pkg.Bootstrap(restConfig, recorder, operatorConfig)
 	if err != nil {
 		return fmt.Errorf("unable to bootstrap application context: %w", err)

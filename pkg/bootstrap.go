@@ -15,9 +15,9 @@ import (
 
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
-	"k8s.io/client-go/tools/record"
+	"k8s.io/client-go/tools/events"
 
-	restoreEcoClient "github.com/cloudogu/k8s-backup-lib/api/ecosystem"
+	restoreEcoClient "github.com/cloudogu/k8s-backup-lib/client"
 	adapterk8s "github.com/cloudogu/k8s-blueprint-lib/v3/client"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/adapter/doguregistry"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/adapter/kubernetes/dogucr"
@@ -35,7 +35,7 @@ type ApplicationContext struct {
 }
 
 // Bootstrap creates the ApplicationContext and does all dependency injection of the whole application.
-func Bootstrap(restConfig *rest.Config, eventRecorder record.EventRecorder, operatorConfig *config.OperatorConfig) (*ApplicationContext, error) {
+func Bootstrap(restConfig *rest.Config, eventRecorder events.EventRecorder, operatorConfig *config.OperatorConfig) (*ApplicationContext, error) {
 	ecosystemClientSet, err := createEcosystemClientSet(restConfig)
 	if err != nil {
 		return nil, err
@@ -77,7 +77,7 @@ func Bootstrap(restConfig *rest.Config, eventRecorder record.EventRecorder, oper
 
 	doguRepo := dogucr.NewDoguInstallationRepo(dogusInterface.DoguV3beta1().Dogus(operatorConfig.Namespace))
 	debugModeRepo := debugmodecr.NewDebugModeRepo(debugModeClientSet.DebugMode(operatorConfig.Namespace))
-	restoreRepo := restorecr.NewRestoreRepo(restoreClientSet.Restores(operatorConfig.Namespace))
+	restoreRepo := restorecr.NewRestoreRepo(restoreClientSet.BackupV1().Restores(operatorConfig.Namespace))
 
 	initialBlueprintStateUseCase := application.NewInitiateBlueprintStatusUseCase(blueprintRepo)
 	validateDependenciesUseCase := domainservice.NewValidateDependenciesDomainUseCase(remoteDoguRegistry, operatorConfig.AuthRegistrationEnabled, operatorConfig.DisablePostfixDependencyCheck)

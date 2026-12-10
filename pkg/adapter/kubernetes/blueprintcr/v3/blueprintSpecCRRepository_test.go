@@ -148,7 +148,7 @@ func Test_blueprintSpecRepo_GetById(t *testing.T) {
 				Conditions: []metav1.Condition{testCondition},
 			},
 		}
-		eventRecorderMock.EXPECT().Event(cr, "Warning", "BlueprintSpecInvalid", "blueprint mask and mask ref cannot be set at the same time")
+		eventRecorderMock.EXPECT().Eventf(cr, nil, "Warning", "BlueprintSpecInvalid", eventActionLoadBlueprint, "%s", "blueprint mask and mask ref cannot be set at the same time")
 		blueprintClientMock.EXPECT().Get(ctx, blueprintId, metav1.GetOptions{}).Return(cr, nil)
 
 		// when
@@ -321,7 +321,7 @@ func Test_blueprintSpecRepo_GetById(t *testing.T) {
 		}
 		errMsg := "cannot deserialize blueprint: cannot convert blueprint dogus: dogu name needs to be in the form 'namespace/dogu' but is 'invalid'\n" +
 			"cannot deserialize blueprint mask: cannot convert blueprint dogus: dogu name needs to be in the form 'namespace/dogu' but is 'invalid'"
-		eventRecorderMock.EXPECT().Event(cr, "Warning", "BlueprintSpecInvalid", errMsg)
+		eventRecorderMock.EXPECT().Eventf(cr, nil, "Warning", "BlueprintSpecInvalid", eventActionLoadBlueprint, "%s", errMsg)
 		blueprintClientMock.EXPECT().Get(ctx, blueprintId, metav1.GetOptions{}).Return(cr, nil)
 
 		// when
@@ -559,8 +559,8 @@ func Test_blueprintSpecRepo_Update_publishEvents(t *testing.T) {
 			domain.StateDiffDeterminedEvent{},
 			domain.BlueprintSpecInvalidEvent{ValidationError: errors.New("test-error")},
 		)
-		eventRecorderMock.EXPECT().Event(mock.Anything, corev1.EventTypeNormal, "StateDiffDetermined", "state diff determined:\n  0 config changes ()\n  0 dogu actions ()")
-		eventRecorderMock.EXPECT().Event(mock.Anything, corev1.EventTypeNormal, "BlueprintSpecInvalid", "test-error")
+		eventRecorderMock.EXPECT().Eventf(mock.Anything, nil, corev1.EventTypeNormal, "StateDiffDetermined", eventActionReconcileBlueprint, "%s", "state diff determined:\n  0 config changes ()\n  0 dogu actions ()")
+		eventRecorderMock.EXPECT().Eventf(mock.Anything, nil, corev1.EventTypeNormal, "BlueprintSpecInvalid", eventActionReconcileBlueprint, "%s", "test-error")
 
 		// when
 		persistenceContext := make(map[string]interface{})

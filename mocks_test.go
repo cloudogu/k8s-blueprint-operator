@@ -13,13 +13,13 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/rest"
-	"k8s.io/client-go/tools/events"
 	"k8s.io/client-go/tools/record"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/config"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
+	"sigs.k8s.io/controller-runtime/pkg/recorder"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/conversion"
 )
@@ -61,9 +61,9 @@ func (_m *mockEventRecorder) EXPECT() *mockEventRecorder_Expecter {
 }
 
 // AnnotatedEventf provides a mock function for the type mockEventRecorder
-func (_mock *mockEventRecorder) AnnotatedEventf(object runtime.Object, annotations map[string]string, eventtype string, reason string, messageFmt string, args ...interface{}) {
+func (_mock *mockEventRecorder) AnnotatedEventf(regarding runtime.Object, related runtime.Object, annotations map[string]string, eventtype string, reason string, action string, note string, args ...interface{}) {
 	var _ca []any
-	_ca = append(_ca, object, annotations, eventtype, reason, messageFmt)
+	_ca = append(_ca, regarding, related, annotations, eventtype, reason, action, note)
 	_ca = append(_ca, args...)
 	_mock.Called(_ca...)
 	return
@@ -75,26 +75,117 @@ type mockEventRecorder_AnnotatedEventf_Call struct {
 }
 
 // AnnotatedEventf is a helper method to define mock.On call
-//   - object runtime.Object
+//   - regarding runtime.Object
+//   - related runtime.Object
 //   - annotations map[string]string
 //   - eventtype string
 //   - reason string
-//   - messageFmt string
+//   - action string
+//   - note string
 //   - args ...interface{}
-func (_e *mockEventRecorder_Expecter) AnnotatedEventf(object any, annotations any, eventtype any, reason any, messageFmt any, args ...any) *mockEventRecorder_AnnotatedEventf_Call {
+func (_e *mockEventRecorder_Expecter) AnnotatedEventf(regarding any, related any, annotations any, eventtype any, reason any, action any, note any, args ...any) *mockEventRecorder_AnnotatedEventf_Call {
 	return &mockEventRecorder_AnnotatedEventf_Call{Call: _e.mock.On("AnnotatedEventf",
-		append([]any{object, annotations, eventtype, reason, messageFmt}, args...)...)}
+		append([]any{regarding, related, annotations, eventtype, reason, action, note}, args...)...)}
 }
 
-func (_c *mockEventRecorder_AnnotatedEventf_Call) Run(run func(object runtime.Object, annotations map[string]string, eventtype string, reason string, messageFmt string, args ...interface{})) *mockEventRecorder_AnnotatedEventf_Call {
+func (_c *mockEventRecorder_AnnotatedEventf_Call) Run(run func(regarding runtime.Object, related runtime.Object, annotations map[string]string, eventtype string, reason string, action string, note string, args ...interface{})) *mockEventRecorder_AnnotatedEventf_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 runtime.Object
 		if args[0] != nil {
 			arg0 = args[0].(runtime.Object)
 		}
-		var arg1 map[string]string
+		var arg1 runtime.Object
 		if args[1] != nil {
-			arg1 = args[1].(map[string]string)
+			arg1 = args[1].(runtime.Object)
+		}
+		var arg2 map[string]string
+		if args[2] != nil {
+			arg2 = args[2].(map[string]string)
+		}
+		var arg3 string
+		if args[3] != nil {
+			arg3 = args[3].(string)
+		}
+		var arg4 string
+		if args[4] != nil {
+			arg4 = args[4].(string)
+		}
+		var arg5 string
+		if args[5] != nil {
+			arg5 = args[5].(string)
+		}
+		var arg6 string
+		if args[6] != nil {
+			arg6 = args[6].(string)
+		}
+		var arg7 []interface{}
+		variadicArgs := make([]interface{}, len(args)-7)
+		for i, a := range args[7:] {
+			if a != nil {
+				variadicArgs[i] = a.(interface{})
+			}
+		}
+		arg7 = variadicArgs
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+			arg4,
+			arg5,
+			arg6,
+			arg7...,
+		)
+	})
+	return _c
+}
+
+func (_c *mockEventRecorder_AnnotatedEventf_Call) Return() *mockEventRecorder_AnnotatedEventf_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *mockEventRecorder_AnnotatedEventf_Call) RunAndReturn(run func(regarding runtime.Object, related runtime.Object, annotations map[string]string, eventtype string, reason string, action string, note string, args ...interface{})) *mockEventRecorder_AnnotatedEventf_Call {
+	_c.Run(run)
+	return _c
+}
+
+// Eventf provides a mock function for the type mockEventRecorder
+func (_mock *mockEventRecorder) Eventf(regarding runtime.Object, related runtime.Object, eventtype string, reason string, action string, note string, args ...interface{}) {
+	var _ca []any
+	_ca = append(_ca, regarding, related, eventtype, reason, action, note)
+	_ca = append(_ca, args...)
+	_mock.Called(_ca...)
+	return
+}
+
+// mockEventRecorder_Eventf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Eventf'
+type mockEventRecorder_Eventf_Call struct {
+	*mock.Call
+}
+
+// Eventf is a helper method to define mock.On call
+//   - regarding runtime.Object
+//   - related runtime.Object
+//   - eventtype string
+//   - reason string
+//   - action string
+//   - note string
+//   - args ...interface{}
+func (_e *mockEventRecorder_Expecter) Eventf(regarding any, related any, eventtype any, reason any, action any, note any, args ...any) *mockEventRecorder_Eventf_Call {
+	return &mockEventRecorder_Eventf_Call{Call: _e.mock.On("Eventf",
+		append([]any{regarding, related, eventtype, reason, action, note}, args...)...)}
+}
+
+func (_c *mockEventRecorder_Eventf_Call) Run(run func(regarding runtime.Object, related runtime.Object, eventtype string, reason string, action string, note string, args ...interface{})) *mockEventRecorder_Eventf_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 runtime.Object
+		if args[0] != nil {
+			arg0 = args[0].(runtime.Object)
+		}
+		var arg1 runtime.Object
+		if args[1] != nil {
+			arg1 = args[1].(runtime.Object)
 		}
 		var arg2 string
 		if args[2] != nil {
@@ -108,151 +199,26 @@ func (_c *mockEventRecorder_AnnotatedEventf_Call) Run(run func(object runtime.Ob
 		if args[4] != nil {
 			arg4 = args[4].(string)
 		}
-		var arg5 []interface{}
-		variadicArgs := make([]interface{}, len(args)-5)
-		for i, a := range args[5:] {
+		var arg5 string
+		if args[5] != nil {
+			arg5 = args[5].(string)
+		}
+		var arg6 []interface{}
+		variadicArgs := make([]interface{}, len(args)-6)
+		for i, a := range args[6:] {
 			if a != nil {
 				variadicArgs[i] = a.(interface{})
 			}
 		}
-		arg5 = variadicArgs
+		arg6 = variadicArgs
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
 			arg4,
-			arg5...,
-		)
-	})
-	return _c
-}
-
-func (_c *mockEventRecorder_AnnotatedEventf_Call) Return() *mockEventRecorder_AnnotatedEventf_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *mockEventRecorder_AnnotatedEventf_Call) RunAndReturn(run func(object runtime.Object, annotations map[string]string, eventtype string, reason string, messageFmt string, args ...interface{})) *mockEventRecorder_AnnotatedEventf_Call {
-	_c.Run(run)
-	return _c
-}
-
-// Event provides a mock function for the type mockEventRecorder
-func (_mock *mockEventRecorder) Event(object runtime.Object, eventtype string, reason string, message string) {
-	_mock.Called(object, eventtype, reason, message)
-	return
-}
-
-// mockEventRecorder_Event_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Event'
-type mockEventRecorder_Event_Call struct {
-	*mock.Call
-}
-
-// Event is a helper method to define mock.On call
-//   - object runtime.Object
-//   - eventtype string
-//   - reason string
-//   - message string
-func (_e *mockEventRecorder_Expecter) Event(object any, eventtype any, reason any, message any) *mockEventRecorder_Event_Call {
-	return &mockEventRecorder_Event_Call{Call: _e.mock.On("Event", object, eventtype, reason, message)}
-}
-
-func (_c *mockEventRecorder_Event_Call) Run(run func(object runtime.Object, eventtype string, reason string, message string)) *mockEventRecorder_Event_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 runtime.Object
-		if args[0] != nil {
-			arg0 = args[0].(runtime.Object)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		var arg3 string
-		if args[3] != nil {
-			arg3 = args[3].(string)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-		)
-	})
-	return _c
-}
-
-func (_c *mockEventRecorder_Event_Call) Return() *mockEventRecorder_Event_Call {
-	_c.Call.Return()
-	return _c
-}
-
-func (_c *mockEventRecorder_Event_Call) RunAndReturn(run func(object runtime.Object, eventtype string, reason string, message string)) *mockEventRecorder_Event_Call {
-	_c.Run(run)
-	return _c
-}
-
-// Eventf provides a mock function for the type mockEventRecorder
-func (_mock *mockEventRecorder) Eventf(object runtime.Object, eventtype string, reason string, messageFmt string, args ...interface{}) {
-	var _ca []any
-	_ca = append(_ca, object, eventtype, reason, messageFmt)
-	_ca = append(_ca, args...)
-	_mock.Called(_ca...)
-	return
-}
-
-// mockEventRecorder_Eventf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Eventf'
-type mockEventRecorder_Eventf_Call struct {
-	*mock.Call
-}
-
-// Eventf is a helper method to define mock.On call
-//   - object runtime.Object
-//   - eventtype string
-//   - reason string
-//   - messageFmt string
-//   - args ...interface{}
-func (_e *mockEventRecorder_Expecter) Eventf(object any, eventtype any, reason any, messageFmt any, args ...any) *mockEventRecorder_Eventf_Call {
-	return &mockEventRecorder_Eventf_Call{Call: _e.mock.On("Eventf",
-		append([]any{object, eventtype, reason, messageFmt}, args...)...)}
-}
-
-func (_c *mockEventRecorder_Eventf_Call) Run(run func(object runtime.Object, eventtype string, reason string, messageFmt string, args ...interface{})) *mockEventRecorder_Eventf_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 runtime.Object
-		if args[0] != nil {
-			arg0 = args[0].(runtime.Object)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		var arg3 string
-		if args[3] != nil {
-			arg3 = args[3].(string)
-		}
-		var arg4 []interface{}
-		variadicArgs := make([]interface{}, len(args)-4)
-		for i, a := range args[4:] {
-			if a != nil {
-				variadicArgs[i] = a.(interface{})
-			}
-		}
-		arg4 = variadicArgs
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-			arg4...,
+			arg5,
+			arg6...,
 		)
 	})
 	return _c
@@ -263,7 +229,7 @@ func (_c *mockEventRecorder_Eventf_Call) Return() *mockEventRecorder_Eventf_Call
 	return _c
 }
 
-func (_c *mockEventRecorder_Eventf_Call) RunAndReturn(run func(object runtime.Object, eventtype string, reason string, messageFmt string, args ...interface{})) *mockEventRecorder_Eventf_Call {
+func (_c *mockEventRecorder_Eventf_Call) RunAndReturn(run func(regarding runtime.Object, related runtime.Object, eventtype string, reason string, action string, note string, args ...interface{})) *mockEventRecorder_Eventf_Call {
 	_c.Run(run)
 	return _c
 }
@@ -847,19 +813,19 @@ func (_c *mockControllerManager_GetConverterRegistry_Call) RunAndReturn(run func
 }
 
 // GetEventRecorder provides a mock function for the type mockControllerManager
-func (_mock *mockControllerManager) GetEventRecorder(name string) events.EventRecorder {
+func (_mock *mockControllerManager) GetEventRecorder(name string) recorder.EventRecorder {
 	ret := _mock.Called(name)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetEventRecorder")
 	}
 
-	var r0 events.EventRecorder
-	if returnFunc, ok := ret.Get(0).(func(string) events.EventRecorder); ok {
+	var r0 recorder.EventRecorder
+	if returnFunc, ok := ret.Get(0).(func(string) recorder.EventRecorder); ok {
 		r0 = returnFunc(name)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(events.EventRecorder)
+			r0 = ret.Get(0).(recorder.EventRecorder)
 		}
 	}
 	return r0
@@ -889,12 +855,12 @@ func (_c *mockControllerManager_GetEventRecorder_Call) Run(run func(name string)
 	return _c
 }
 
-func (_c *mockControllerManager_GetEventRecorder_Call) Return(eventRecorder events.EventRecorder) *mockControllerManager_GetEventRecorder_Call {
+func (_c *mockControllerManager_GetEventRecorder_Call) Return(eventRecorder recorder.EventRecorder) *mockControllerManager_GetEventRecorder_Call {
 	_c.Call.Return(eventRecorder)
 	return _c
 }
 
-func (_c *mockControllerManager_GetEventRecorder_Call) RunAndReturn(run func(name string) events.EventRecorder) *mockControllerManager_GetEventRecorder_Call {
+func (_c *mockControllerManager_GetEventRecorder_Call) RunAndReturn(run func(name string) recorder.EventRecorder) *mockControllerManager_GetEventRecorder_Call {
 	_c.Call.Return(run)
 	return _c
 }
