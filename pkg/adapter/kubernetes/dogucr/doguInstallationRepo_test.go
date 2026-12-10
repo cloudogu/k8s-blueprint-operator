@@ -225,6 +225,58 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 		assert.Equal(t, expectedDoguInstallations["postgresql"], actual["postgresql"])
 		assert.Equal(t, expectedDoguInstallations["ldap"], actual["ldap"])
 	})
+	t.Run("should succeed for mixed v2 and v3 dogus", func(t *testing.T) {
+		// given
+		volumeQuantity2 := resource.MustParse("2Gi")
+		doguClientMock := NewMockDoguInterface(t)
+		doguList := &v3beta1.DoguList{Items: []v3beta1.Dogu{
+			{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "postgresql",
+				},
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        "1.2.3-1",
+					DoguApiVersion: v3beta1.DoguApiVersionV2,
+				},
+			},
+			{
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "ldap",
+				},
+				Spec: v3beta1.DoguSpec{
+					// a version which is invalid for v2 dogus and no minDataVolumeSize
+					Name:           "ldap",
+					DoguNamespace:  "official",
+					Version:        "invalid",
+					DoguApiVersion: v3beta1.DoguApiVersionV3,
+				},
+			},
+		}}
+		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(doguList, nil)
+
+		sut := &doguInstallationRepo{doguClient: doguClientMock}
+
+		// when
+		actual, err := sut.GetAll(testCtx)
+
+		// then
+		require.NoError(t, err)
+		require.Len(t, actual, 2)
+		assert.Equal(t, &ecosystem.DoguInstallation{
+			Name:               postgresDoguName,
+			Version:            version1231,
+			MinVolumeSize:      &volumeQuantity2,
+			PersistenceContext: map[string]interface{}{"doguInstallationRepoContext": doguInstallationRepoContext{resourceVersion: ""}},
+		}, actual["postgresql"])
+		assert.Equal(t, &ecosystem.DoguInstallation{
+			Name: ldapDoguName,
+			IsV3: true,
+		}, actual["ldap"])
+		assert.False(t, actual["postgresql"].IsV3)
+		assert.True(t, actual["ldap"].IsV3)
+	})
 }
 
 func Test_doguInstallationRepo_Delete(t *testing.T) {

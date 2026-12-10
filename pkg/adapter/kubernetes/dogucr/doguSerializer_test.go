@@ -636,3 +636,98 @@ func Test_getMinDataVolumeSize(t *testing.T) {
 		})
 	}
 }
+
+func Test_parseDoguCR_doguApiVersion(t *testing.T) {
+	t.Run("should detect v3 dogu", func(t *testing.T) {
+		cr := &v3beta1.Dogu{
+			ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+			Spec: v3beta1.DoguSpec{
+				Name:           "postgresql",
+				DoguNamespace:  "official",
+				Version:        version3214.Raw,
+				DoguApiVersion: v3beta1.DoguApiVersionV3,
+			},
+			Status: v3beta1.DoguStatus{Health: v3beta1.AvailableHealthStatus},
+		}
+
+		got, err := parseDoguCR(cr)
+
+		assert.NoError(t, err)
+		assert.Equal(t, &ecosystem.DoguInstallation{
+			Name:   postgresDoguName,
+			IsV3:   true,
+			Health: ecosystem.AvailableHealthStatus,
+		}, got)
+		assert.True(t, got.IsV3)
+	})
+
+	t.Run("should parse v3 dogu with unparsable fields", func(t *testing.T) {
+		cr := &v3beta1.Dogu{
+			ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+			Spec: v3beta1.DoguSpec{
+				Name:           "postgresql",
+				DoguNamespace:  "official",
+				Version:        "not a version",
+				DoguApiVersion: v3beta1.DoguApiVersionV3,
+				Resources:      v3beta1.DoguResources{DataVolumeSize: "not a quantity"},
+			},
+			Status: v3beta1.DoguStatus{InstalledVersion: "also not a version"},
+		}
+
+		got, err := parseDoguCR(cr)
+
+		assert.NoError(t, err)
+		assert.True(t, got.IsV3)
+		assert.Equal(t, postgresDoguName, got.Name)
+		assert.Nil(t, got.MinVolumeSize)
+	})
+
+	t.Run("should fail for v3 dogu without dogu namespace", func(t *testing.T) {
+		cr := &v3beta1.Dogu{
+			Spec: v3beta1.DoguSpec{
+				Name:           "postgresql",
+				DoguApiVersion: v3beta1.DoguApiVersionV3,
+			},
+		}
+
+		_, err := parseDoguCR(cr)
+
+		assert.ErrorContains(t, err, "cannot load dogu CR as it cannot be parsed correctly")
+	})
+
+	for _, apiVersion := range []v3beta1.DoguApiVersion{v3beta1.DoguApiVersionV2, ""} {
+		t.Run(fmt.Sprintf("should not detect v3 dogu for doguApiVersion %q", apiVersion), func(t *testing.T) {
+			cr := &v3beta1.Dogu{
+				ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        version3214.Raw,
+					DoguApiVersion: apiVersion,
+				},
+			}
+
+			got, err := parseDoguCR(cr)
+
+			assert.NoError(t, err)
+			assert.False(t, got.IsV3)
+			assert.Equal(t, version3214, got.Version)
+			assert.Equal(t, &defaultVolSize, got.MinVolumeSize)
+		})
+
+		t.Run(fmt.Sprintf("should still fail on invalid version for doguApiVersion %q", apiVersion), func(t *testing.T) {
+			cr := &v3beta1.Dogu{
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        "not a version",
+					DoguApiVersion: apiVersion,
+				},
+			}
+
+			_, err := parseDoguCR(cr)
+
+			assert.ErrorContains(t, err, "cannot load dogu CR as it cannot be parsed correctly")
+		})
+	}
+}
