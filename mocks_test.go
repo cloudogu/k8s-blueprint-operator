@@ -13,6 +13,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/rest"
+	"k8s.io/client-go/tools/events"
 	"k8s.io/client-go/tools/record"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -20,6 +21,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
+	"sigs.k8s.io/controller-runtime/pkg/webhook/conversion"
 )
 
 // newMockEventRecorder creates a new instance of mockEventRecorder. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
@@ -794,6 +796,105 @@ func (_c *mockControllerManager_GetControllerOptions_Call) Return(controller con
 }
 
 func (_c *mockControllerManager_GetControllerOptions_Call) RunAndReturn(run func() config.Controller) *mockControllerManager_GetControllerOptions_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetConverterRegistry provides a mock function for the type mockControllerManager
+func (_mock *mockControllerManager) GetConverterRegistry() conversion.Registry {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetConverterRegistry")
+	}
+
+	var r0 conversion.Registry
+	if returnFunc, ok := ret.Get(0).(func() conversion.Registry); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(conversion.Registry)
+		}
+	}
+	return r0
+}
+
+// mockControllerManager_GetConverterRegistry_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetConverterRegistry'
+type mockControllerManager_GetConverterRegistry_Call struct {
+	*mock.Call
+}
+
+// GetConverterRegistry is a helper method to define mock.On call
+func (_e *mockControllerManager_Expecter) GetConverterRegistry() *mockControllerManager_GetConverterRegistry_Call {
+	return &mockControllerManager_GetConverterRegistry_Call{Call: _e.mock.On("GetConverterRegistry")}
+}
+
+func (_c *mockControllerManager_GetConverterRegistry_Call) Run(run func()) *mockControllerManager_GetConverterRegistry_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *mockControllerManager_GetConverterRegistry_Call) Return(registry conversion.Registry) *mockControllerManager_GetConverterRegistry_Call {
+	_c.Call.Return(registry)
+	return _c
+}
+
+func (_c *mockControllerManager_GetConverterRegistry_Call) RunAndReturn(run func() conversion.Registry) *mockControllerManager_GetConverterRegistry_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetEventRecorder provides a mock function for the type mockControllerManager
+func (_mock *mockControllerManager) GetEventRecorder(name string) events.EventRecorder {
+	ret := _mock.Called(name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetEventRecorder")
+	}
+
+	var r0 events.EventRecorder
+	if returnFunc, ok := ret.Get(0).(func(string) events.EventRecorder); ok {
+		r0 = returnFunc(name)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(events.EventRecorder)
+		}
+	}
+	return r0
+}
+
+// mockControllerManager_GetEventRecorder_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetEventRecorder'
+type mockControllerManager_GetEventRecorder_Call struct {
+	*mock.Call
+}
+
+// GetEventRecorder is a helper method to define mock.On call
+//   - name string
+func (_e *mockControllerManager_Expecter) GetEventRecorder(name any) *mockControllerManager_GetEventRecorder_Call {
+	return &mockControllerManager_GetEventRecorder_Call{Call: _e.mock.On("GetEventRecorder", name)}
+}
+
+func (_c *mockControllerManager_GetEventRecorder_Call) Run(run func(name string)) *mockControllerManager_GetEventRecorder_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *mockControllerManager_GetEventRecorder_Call) Return(eventRecorder events.EventRecorder) *mockControllerManager_GetEventRecorder_Call {
+	_c.Call.Return(eventRecorder)
+	return _c
+}
+
+func (_c *mockControllerManager_GetEventRecorder_Call) RunAndReturn(run func(name string) events.EventRecorder) *mockControllerManager_GetEventRecorder_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -26,7 +26,7 @@ import (
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/config"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
 	debugModeClient "github.com/cloudogu/k8s-debug-mode-cr-lib/pkg/client/v1"
-	doguEcoClient "github.com/cloudogu/k8s-dogu-lib/v2/client"
+	doguEcoClient "github.com/cloudogu/k8s-dogu-lib/v3/client"
 )
 
 // ApplicationContext contains vital application parts for this operator.
@@ -75,7 +75,7 @@ func Bootstrap(restConfig *rest.Config, eventRecorder record.EventRecorder, oper
 	k8sGlobalConfigRepo := repository.NewGlobalConfigRepository(ecosystemClientSet.CoreV1().ConfigMaps(operatorConfig.Namespace))
 	globalConfigRepo := adapterconfigk8s.NewGlobalConfigRepository(*k8sGlobalConfigRepo)
 
-	doguRepo := dogucr.NewDoguInstallationRepo(dogusInterface.Dogus(operatorConfig.Namespace))
+	doguRepo := dogucr.NewDoguInstallationRepo(dogusInterface.DoguV3beta1().Dogus(operatorConfig.Namespace))
 	debugModeRepo := debugmodecr.NewDebugModeRepo(debugModeClientSet.DebugMode(operatorConfig.Namespace))
 	restoreRepo := restorecr.NewRestoreRepo(restoreClientSet.Restores(operatorConfig.Namespace))
 
