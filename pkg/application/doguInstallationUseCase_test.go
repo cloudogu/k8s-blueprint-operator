@@ -962,3 +962,42 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 		require.Nil(t, dogusNotUpToDate)
 	})
 }
+
+func TestDoguInstallationUseCase_CheckDoguHealth(t *testing.T) {
+	t.Run("should treat v2 and v3 dogus alike", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"postgresql": {Name: postgresqlQualifiedName, Health: ecosystem.AvailableHealthStatus},
+			"ldap":       {Name: ldapQualifiedName, IsV3: true, Health: ecosystem.AvailableHealthStatus},
+			"cas":        {Name: casQualifiedName, IsV3: true, Health: ecosystem.UnavailableHealthStatus},
+		}, nil)
+		sut := &DoguInstallationUseCase{doguRepo: doguRepoMock}
+
+		// when
+		result, err := sut.CheckDoguHealth(testCtx)
+
+		// then
+		require.NoError(t, err)
+		assert.ElementsMatch(t, []cescommons.SimpleName{"postgresql", "ldap"}, result.DogusByStatus[ecosystem.AvailableHealthStatus])
+		assert.False(t, result.AllHealthy())
+		assert.Equal(t, "1 dogu(s) are unhealthy: cas", result.String())
+	})
+
+	t.Run("should be healthy if all v2 and v3 dogus are healthy", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"postgresql": {Name: postgresqlQualifiedName, Health: ecosystem.AvailableHealthStatus},
+			"ldap":       {Name: ldapQualifiedName, IsV3: true, Health: ecosystem.AvailableHealthStatus},
+		}, nil)
+		sut := &DoguInstallationUseCase{doguRepo: doguRepoMock}
+
+		// when
+		result, err := sut.CheckDoguHealth(testCtx)
+
+		// then
+		require.NoError(t, err)
+		assert.True(t, result.AllHealthy())
+	})
+}

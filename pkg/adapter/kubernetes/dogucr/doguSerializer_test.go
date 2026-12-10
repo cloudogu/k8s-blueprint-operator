@@ -647,7 +647,7 @@ func Test_parseDoguCR_doguApiVersion(t *testing.T) {
 				Version:        version3214.Raw,
 				DoguApiVersion: v3beta1.DoguApiVersionV3,
 			},
-			Status: v3beta1.DoguStatus{Health: v3beta1.AvailableHealthStatus},
+			Status: v3beta1.DoguStatus{Conditions: healthyCondition(metav1.ConditionTrue)},
 		}
 
 		got, err := parseDoguCR(cr)
@@ -730,4 +730,89 @@ func Test_parseDoguCR_doguApiVersion(t *testing.T) {
 			assert.ErrorContains(t, err, "cannot load dogu CR as it cannot be parsed correctly")
 		})
 	}
+}
+
+func healthyCondition(status metav1.ConditionStatus) []metav1.Condition {
+	return []metav1.Condition{{Type: v3beta1.ConditionHealthy, Status: status}}
+}
+
+func newDoguCRWithStatus(apiVersion v3beta1.DoguApiVersion, status v3beta1.DoguStatus) *v3beta1.Dogu {
+	return &v3beta1.Dogu{
+		ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+		Spec: v3beta1.DoguSpec{
+			Name:           "postgresql",
+			DoguNamespace:  "official",
+			Version:        version3214.Raw,
+			DoguApiVersion: apiVersion,
+		},
+		Status: status,
+	}
+}
+
+func Test_parseDoguCR_health(t *testing.T) {
+	t.Run("v3 dogu", func(t *testing.T) {
+		tests := []struct {
+			name       string
+			conditions []metav1.Condition
+			want       ecosystem.HealthStatus
+		}{
+			{name: "healthy condition true", conditions: healthyCondition(metav1.ConditionTrue), want: ecosystem.AvailableHealthStatus},
+			{name: "healthy condition false", conditions: healthyCondition(metav1.ConditionFalse), want: ecosystem.UnavailableHealthStatus},
+			{name: "healthy condition unknown", conditions: healthyCondition(metav1.ConditionUnknown), want: ecosystem.UnavailableHealthStatus},
+			{name: "healthy condition missing", conditions: nil, want: ecosystem.UnavailableHealthStatus},
+			{
+				name:       "only other conditions",
+				conditions: []metav1.Condition{{Type: v3beta1.ConditionReady, Status: metav1.ConditionTrue}},
+				want:       ecosystem.UnavailableHealthStatus,
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				cr := newDoguCRWithStatus(v3beta1.DoguApiVersionV3, v3beta1.DoguStatus{Conditions: tt.conditions})
+
+				got, err := parseDoguCR(cr)
+
+				assert.NoError(t, err)
+				assert.Equal(t, tt.want, got.Health)
+			})
+		}
+
+		t.Run("condition wins over contradicting status.health", func(t *testing.T) {
+			cr := newDoguCRWithStatus(v3beta1.DoguApiVersionV3, v3beta1.DoguStatus{
+				Health:     v3beta1.AvailableHealthStatus,
+				Conditions: healthyCondition(metav1.ConditionFalse),
+			})
+
+			got, err := parseDoguCR(cr)
+
+			assert.NoError(t, err)
+			assert.Equal(t, ecosystem.UnavailableHealthStatus, got.Health)
+		})
+	})
+
+	t.Run("v2 dogu", func(t *testing.T) {
+		tests := []struct {
+			name      string
+			health    v3beta1.HealthStatus
+			condition metav1.ConditionStatus
+			want      ecosystem.HealthStatus
+		}{
+			{name: "status.health available wins over healthy condition false", health: v3beta1.AvailableHealthStatus, condition: metav1.ConditionFalse, want: ecosystem.AvailableHealthStatus},
+			{name: "status.health unavailable wins over healthy condition true", health: v3beta1.UnavailableHealthStatus, condition: metav1.ConditionTrue, want: ecosystem.UnavailableHealthStatus},
+			{name: "empty status.health stays pending", health: v3beta1.PendingHealthStatus, condition: metav1.ConditionTrue, want: ecosystem.PendingHealthStatus},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				cr := newDoguCRWithStatus(v3beta1.DoguApiVersionV2, v3beta1.DoguStatus{
+					Health:     tt.health,
+					Conditions: healthyCondition(tt.condition),
+				})
+
+				got, err := parseDoguCR(cr)
+
+				assert.NoError(t, err)
+				assert.Equal(t, tt.want, got.Health)
+			})
+		}
+	})
 }

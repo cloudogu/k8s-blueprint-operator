@@ -240,6 +240,7 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 					Version:        "1.2.3-1",
 					DoguApiVersion: v3beta1.DoguApiVersionV2,
 				},
+				Status: v3beta1.DoguStatus{Health: v3beta1.AvailableHealthStatus},
 			},
 			{
 				ObjectMeta: metav1.ObjectMeta{
@@ -252,6 +253,7 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 					Version:        "invalid",
 					DoguApiVersion: v3beta1.DoguApiVersionV3,
 				},
+				Status: v3beta1.DoguStatus{Conditions: healthyCondition(metav1.ConditionFalse)},
 			},
 		}}
 		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(doguList, nil)
@@ -267,12 +269,14 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 		assert.Equal(t, &ecosystem.DoguInstallation{
 			Name:               postgresDoguName,
 			Version:            version1231,
+			Health:             ecosystem.AvailableHealthStatus,
 			MinVolumeSize:      &volumeQuantity2,
 			PersistenceContext: map[string]interface{}{"doguInstallationRepoContext": doguInstallationRepoContext{resourceVersion: ""}},
 		}, actual["postgresql"])
 		assert.Equal(t, &ecosystem.DoguInstallation{
-			Name: ldapDoguName,
-			IsV3: true,
+			Name:   ldapDoguName,
+			IsV3:   true,
+			Health: ecosystem.UnavailableHealthStatus,
 		}, actual["ldap"])
 		assert.False(t, actual["postgresql"].IsV3)
 		assert.True(t, actual["ldap"].IsV3)

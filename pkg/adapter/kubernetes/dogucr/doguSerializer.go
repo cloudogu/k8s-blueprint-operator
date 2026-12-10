@@ -10,6 +10,7 @@ import (
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
 	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
+	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -52,7 +53,7 @@ func parseV3DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 	return &ecosystem.DoguInstallation{
 		Name:   doguName,
 		IsV3:   true,
-		Health: ecosystem.HealthStatus(cr.Status.Health),
+		Health: healthFromConditions(cr.Status),
 	}, nil
 }
 
@@ -99,6 +100,17 @@ func parseV2DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 		PersistenceContext: persistenceContext,
 		AdditionalMounts:   parseAdditionalMounts(cr.Spec.AdditionalMounts),
 	}, nil
+}
+
+// healthFromConditions determines the health of a v3 dogu from its condition Healthy.
+//
+// TODO: replace with (v3beta1.DoguStatus).GetHealthStatus() as soon as k8s-dogu-lib PR #47 is released
+func healthFromConditions(status v3beta1.DoguStatus) ecosystem.HealthStatus {
+	if meta.IsStatusConditionTrue(status.Conditions, v3beta1.ConditionHealthy) {
+		return ecosystem.AvailableHealthStatus
+	}
+
+	return ecosystem.UnavailableHealthStatus
 }
 
 func parseDoguName(cr *v3beta1.Dogu) (cescommons.QualifiedName, error) {
