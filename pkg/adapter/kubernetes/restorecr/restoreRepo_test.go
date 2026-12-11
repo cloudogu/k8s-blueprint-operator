@@ -30,11 +30,11 @@ func Test_restoreRepo_IsRestoreInProgress(t *testing.T) {
 		mRestoreClient := NewMockRestoreInterface(t)
 		mRestoreClient.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&restorev1.RestoreList{
 			Items: []restorev1.Restore{
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-1"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusNew}},
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-2"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusCompleted}},
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-3"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusDeleting}},
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-4"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusFailed}},
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-5"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusInProgress}},
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-1"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusNew}},        //nolint:staticcheck // legacy restore status compatibility
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-2"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusCompleted}},  //nolint:staticcheck // legacy restore status compatibility
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-3"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusDeleting}},   //nolint:staticcheck // legacy restore status compatibility
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-4"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusFailed}},     //nolint:staticcheck // legacy restore status compatibility
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-5"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusInProgress}}, //nolint:staticcheck // legacy restore status compatibility
 			},
 		}, nil)
 
@@ -50,11 +50,11 @@ func Test_restoreRepo_IsRestoreInProgress(t *testing.T) {
 		mRestoreClient := NewMockRestoreInterface(t)
 		mRestoreClient.EXPECT().List(testCtx, metav1.ListOptions{}).Return(&restorev1.RestoreList{
 			Items: []restorev1.Restore{
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-1"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusNew}},
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-2"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusCompleted}},
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-3"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusDeleting}},
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-4"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusFailed}},
-				{ObjectMeta: metav1.ObjectMeta{Name: "restore-5"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusCompleted}},
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-1"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusNew}},       //nolint:staticcheck // legacy restore status compatibility
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-2"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusCompleted}}, //nolint:staticcheck // legacy restore status compatibility
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-3"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusDeleting}},  //nolint:staticcheck // legacy restore status compatibility
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-4"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusFailed}},    //nolint:staticcheck // legacy restore status compatibility
+				{ObjectMeta: metav1.ObjectMeta{Name: "restore-5"}, Status: restorev1.RestoreStatus{Status: restorev1.RestoreStatusCompleted}}, //nolint:staticcheck // legacy restore status compatibility
 			},
 		}, nil)
 
@@ -104,4 +104,58 @@ func Test_restoreRepo_IsRestoreInProgress(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, result)
 	})
+}
+
+func Test_isInProgress(t *testing.T) {
+	succeeded := func(status metav1.ConditionStatus) []metav1.Condition {
+		return []metav1.Condition{{Type: restorev1.ConditionSucceeded, Status: status}}
+	}
+
+	tests := []struct {
+		name    string
+		restore restorev1.Restore
+		want    bool
+	}{
+		{
+			name:    "in progress if Succeeded is Unknown",
+			restore: restorev1.Restore{Status: restorev1.RestoreStatus{Conditions: succeeded(metav1.ConditionUnknown)}},
+			want:    true,
+		},
+		{
+			name:    "not in progress if Succeeded is True",
+			restore: restorev1.Restore{Status: restorev1.RestoreStatus{Conditions: succeeded(metav1.ConditionTrue)}},
+			want:    false,
+		},
+		{
+			name:    "not in progress if Succeeded is False",
+			restore: restorev1.Restore{Status: restorev1.RestoreStatus{Conditions: succeeded(metav1.ConditionFalse)}},
+			want:    false,
+		},
+		{
+			name: "condition wins over deprecated status",
+			restore: restorev1.Restore{Status: restorev1.RestoreStatus{
+				Status:     restorev1.RestoreStatusInProgress, //nolint:staticcheck // legacy restore status compatibility
+				Conditions: succeeded(metav1.ConditionTrue),
+			}},
+			want: false,
+		},
+		{
+			name: "use deprecated status without Succeeded condition",
+			restore: restorev1.Restore{Status: restorev1.RestoreStatus{
+				Status:     restorev1.RestoreStatusInProgress, //nolint:staticcheck // legacy restore status compatibility
+				Conditions: []metav1.Condition{{Type: restorev1.ConditionPrepared, Status: metav1.ConditionTrue}},
+			}},
+			want: true,
+		},
+		{
+			name:    "not in progress without status and conditions",
+			restore: restorev1.Restore{},
+			want:    false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, isInProgress(tt.restore))
+		})
+	}
 }

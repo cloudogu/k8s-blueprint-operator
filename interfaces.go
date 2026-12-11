@@ -2,12 +2,12 @@ package main
 
 import (
 	"github.com/go-logr/logr"
-	"k8s.io/client-go/tools/record"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
+	"sigs.k8s.io/controller-runtime/pkg/recorder"
 )
 
 type eventRecorder interface {
-	record.EventRecorder
+	recorder.EventRecorder
 }
 
 type controllerManager interface {

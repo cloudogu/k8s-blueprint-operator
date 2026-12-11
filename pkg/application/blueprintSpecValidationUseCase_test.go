@@ -31,7 +31,8 @@ func TestBlueprintSpecUseCase_ValidateBlueprintSpecStatically_ok(t *testing.T) {
 	dependencyUseCase := newMockValidateDependenciesDomainUseCase(t)
 	mountsUseCase := newMockValidateAdditionalMountsDomainUseCase(t)
 	storageClassUseCase := newMockValidateDoguStorageClassDomainUseCase(t)
-	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase)
+	v3DogusUseCase := newMockValidateV3DogusDomainUseCase(t)
+	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase, v3DogusUseCase)
 
 	repoMock.EXPECT().Update(ctx, &domain.BlueprintSpec{
 		Id: "testBlueprint1",
@@ -56,7 +57,8 @@ func TestBlueprintSpecUseCase_ValidateBlueprintSpecStatically_invalid(t *testing
 	dependencyUseCase := newMockValidateDependenciesDomainUseCase(t)
 	mountsUseCase := newMockValidateAdditionalMountsDomainUseCase(t)
 	storageClassUseCase := newMockValidateDoguStorageClassDomainUseCase(t)
-	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase)
+	v3DogusUseCase := newMockValidateV3DogusDomainUseCase(t)
+	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase, v3DogusUseCase)
 
 	repoMock.EXPECT().
 		Update(ctx, blueprint).
@@ -83,7 +85,8 @@ func TestBlueprintSpecUseCase_ValidateBlueprintSpecStatically_repoError(t *testi
 		dependencyUseCase := newMockValidateDependenciesDomainUseCase(t)
 		mountsUseCase := newMockValidateAdditionalMountsDomainUseCase(t)
 		storageClassUseCase := newMockValidateDoguStorageClassDomainUseCase(t)
-		useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase)
+		v3DogusUseCase := newMockValidateV3DogusDomainUseCase(t)
+		useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase, v3DogusUseCase)
 
 		repoMock.EXPECT().Update(ctx, mock.Anything).Return(&domainservice.InternalError{Message: "test-error"})
 
@@ -110,11 +113,13 @@ func TestBlueprintSpecUseCase_ValidateBlueprintSpecDynamically_ok(t *testing.T) 
 	dependencyUseCase := newMockValidateDependenciesDomainUseCase(t)
 	mountsUseCase := newMockValidateAdditionalMountsDomainUseCase(t)
 	storageClassUseCase := newMockValidateDoguStorageClassDomainUseCase(t)
-	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase)
+	v3DogusUseCase := newMockValidateV3DogusDomainUseCase(t)
+	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase, v3DogusUseCase)
 
 	dependencyUseCase.EXPECT().ValidateDependenciesForAllDogus(ctx, mock.Anything).Return(nil)
 	mountsUseCase.EXPECT().ValidateAdditionalMounts(ctx, mock.Anything).Return(nil)
 	storageClassUseCase.EXPECT().ValidateDoguStorageClass(ctx, mock.Anything).Return(nil)
+	v3DogusUseCase.EXPECT().ValidateNoV3Dogus(ctx, mock.Anything).Return(nil)
 
 	repoMock.EXPECT().Update(ctx, blueprint).Return(nil)
 
@@ -133,7 +138,8 @@ func TestBlueprintSpecUseCase_ValidateBlueprintSpecDynamically_invalid(t *testin
 	dependencyUseCase := newMockValidateDependenciesDomainUseCase(t)
 	mountsUseCase := newMockValidateAdditionalMountsDomainUseCase(t)
 	storageClassUseCase := newMockValidateDoguStorageClassDomainUseCase(t)
-	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase)
+	v3DogusUseCase := newMockValidateV3DogusDomainUseCase(t)
+	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase, v3DogusUseCase)
 
 	version, _ := core.ParseVersion("1.0.0-1")
 	blueprint := &domain.BlueprintSpec{
@@ -151,6 +157,7 @@ func TestBlueprintSpecUseCase_ValidateBlueprintSpecDynamically_invalid(t *testin
 	dependencyUseCase.EXPECT().ValidateDependenciesForAllDogus(ctx, mock.Anything).Return(invalidDependencyError)
 	mountsUseCase.EXPECT().ValidateAdditionalMounts(ctx, mock.Anything).Return(invalidMountsError)
 	storageClassUseCase.EXPECT().ValidateDoguStorageClass(ctx, mock.Anything).Return(invalidStorageClassError)
+	v3DogusUseCase.EXPECT().ValidateNoV3Dogus(ctx, mock.Anything).Return(nil)
 	repoMock.EXPECT().Update(ctx, blueprint).Return(nil)
 
 	// when
@@ -170,4 +177,36 @@ func TestBlueprintSpecUseCase_ValidateBlueprintSpecDynamically_invalid(t *testin
 	require.Equal(t, 1, len(blueprint.Events))
 	assert.IsType(t, domain.BlueprintSpecInvalidEvent{}, blueprint.Events[0])
 	assert.ErrorContains(t, blueprint.Events[0].(domain.BlueprintSpecInvalidEvent).ValidationError, "blueprint spec is invalid: ")
+}
+
+func TestBlueprintSpecUseCase_ValidateBlueprintSpecDynamically_invalidBecauseOfV3Dogus(t *testing.T) {
+	// given
+	repoMock := newMockBlueprintSpecRepository(t)
+	ctx := context.Background()
+	dependencyUseCase := newMockValidateDependenciesDomainUseCase(t)
+	mountsUseCase := newMockValidateAdditionalMountsDomainUseCase(t)
+	storageClassUseCase := newMockValidateDoguStorageClassDomainUseCase(t)
+	v3DogusUseCase := newMockValidateV3DogusDomainUseCase(t)
+	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase, v3DogusUseCase)
+
+	blueprint := &domain.BlueprintSpec{
+		Id:                 "testBlueprint1",
+		EffectiveBlueprint: domain.EffectiveBlueprint{Dogus: []domain.Dogu{{Name: redmineQualifiedDoguName, Absent: true}}},
+		Conditions:         []domain.Condition{},
+	}
+	v3DogusError := &domain.InvalidBlueprintError{Message: "dogu(s) redmine are installed as V3 dogus and cannot be managed by blueprint yet"}
+	dependencyUseCase.EXPECT().ValidateDependenciesForAllDogus(ctx, blueprint.EffectiveBlueprint).Return(nil)
+	mountsUseCase.EXPECT().ValidateAdditionalMounts(ctx, blueprint.EffectiveBlueprint).Return(nil)
+	storageClassUseCase.EXPECT().ValidateDoguStorageClass(ctx, blueprint.EffectiveBlueprint).Return(nil)
+	v3DogusUseCase.EXPECT().ValidateNoV3Dogus(ctx, blueprint.EffectiveBlueprint).Return(v3DogusError)
+	repoMock.EXPECT().Update(ctx, blueprint).Return(nil)
+
+	// when
+	err := useCase.ValidateBlueprintSpecDynamically(ctx, blueprint)
+
+	// then
+	assert.True(t, meta.IsStatusConditionFalse(blueprint.Conditions, domain.ConditionValid))
+	require.Error(t, err)
+	assert.ErrorIs(t, err, v3DogusError)
+	assert.ErrorContains(t, err, "blueprint spec is invalid: dogu(s) redmine are installed as V3 dogus and cannot be managed by blueprint yet")
 }

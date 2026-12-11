@@ -5,22 +5,53 @@ import (
 	"errors"
 	"fmt"
 
-	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func parseDoguCR(cr *v2.Dogu) (*ecosystem.DoguInstallation, error) {
+// defaultMinDataVolumeSize is the default size of a dogu volume, which the dogu-operator uses
+// if neither minDataVolumeSize nor the deprecated dataVolumeSize is set in the dogu CR.
+const defaultMinDataVolumeSize = "2Gi"
+
+func parseDoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 	if cr == nil {
 		return nil, &domainservice.InternalError{
 			WrappedError: nil,
 			Message:      "cannot parse dogu CR as it is nil",
 		}
 	}
+
+	if cr.IsV3() {
+		return parseV3DoguCR(cr)
+	}
+
+	return parseV2DoguCR(cr)
+}
+
+// parseV3DoguCR parses only the fields of a v3 dogu, which are needed to recognize it.
+// Fields which could fail to parse (e.g. version or volume size) are skipped on purpose, as v3 dogus may contain values which are invalid for v2 dogus.
+func parseV3DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
+	doguName, nameErr := cr.GetQualifiedName()
+	if nameErr != nil {
+		return nil, &domainservice.InternalError{
+			WrappedError: nameErr,
+			Message:      "cannot load dogu CR as it cannot be parsed correctly",
+		}
+	}
+
+	return &ecosystem.DoguInstallation{
+		Name: doguName,
+		IsV3: true,
+		// for v3 dogus, the health is derived from the condition Healthy
+		Health: ecosystem.HealthStatus(cr.Status.GetHealthStatus()),
+	}, nil
+}
+
+func parseV2DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 	// parse dogu fields
 	version, versionErr := core.ParseVersion(cr.Spec.Version)
 	var installedVersion core.Version
@@ -28,13 +59,13 @@ func parseDoguCR(cr *v2.Dogu) (*ecosystem.DoguInstallation, error) {
 	if cr.Status.InstalledVersion != "" {
 		installedVersion, installedVersionErr = core.ParseVersion(cr.Status.InstalledVersion)
 	}
-	doguName, nameErr := cescommons.QualifiedNameFromString(cr.Spec.Name)
+	doguName, nameErr := cr.GetQualifiedName()
 
 	// the dogu-operator has a default of 2Gi if this field is 0 or not set
 	// this getter gives us 2Gi if the field is 0 and also respects the deprecated field
 	// for the state diff, we want the 2Gi but the consequence is,
 	// that we maybe override an empty value with the default 2Gi if we update the Dogu CR for any reason.
-	minVolumeSize, volumeSizeErr := cr.GetMinDataVolumeSize()
+	minVolumeSize, volumeSizeErr := getMinDataVolumeSize(cr.Spec.Resources)
 
 	err := errors.Join(versionErr, nameErr, volumeSizeErr, installedVersionErr)
 	if err != nil {
@@ -65,7 +96,21 @@ func parseDoguCR(cr *v2.Dogu) (*ecosystem.DoguInstallation, error) {
 	}, nil
 }
 
-func parseAdditionalMounts(mounts []v2.DataMount) []ecosystem.AdditionalMount {
+// getMinDataVolumeSize returns the minimal data volume size of the dogu. It respects the deprecated field
+// dataVolumeSize and falls back to the default of the dogu-operator if no size is set.
+// This replicates the getter of v2 dogu CRs, which is not available for v3beta1.
+func getMinDataVolumeSize(resources v3beta1.DoguResources) (resource.Quantity, error) {
+	if !resources.MinDataVolumeSize.IsZero() {
+		return resources.MinDataVolumeSize, nil
+	}
+	// as long as the deprecated field is still present:
+	if resources.DataVolumeSize != "" {
+		return resource.ParseQuantity(resources.DataVolumeSize)
+	}
+	return resource.MustParse(defaultMinDataVolumeSize), nil
+}
+
+func parseAdditionalMounts(mounts []v3beta1.DataMount) []ecosystem.AdditionalMount {
 	var result []ecosystem.AdditionalMount
 	for _, m := range mounts {
 		result = append(result, ecosystem.AdditionalMount{
@@ -78,13 +123,13 @@ func parseAdditionalMounts(mounts []v2.DataMount) []ecosystem.AdditionalMount {
 	return result
 }
 
-func toDoguCR(dogu *ecosystem.DoguInstallation) *v2.Dogu {
+func toDoguCR(dogu *ecosystem.DoguInstallation) *v3beta1.Dogu {
 	var minVolumeSize = ecosystem.VolumeSize{}
 	if dogu.MinVolumeSize != nil {
 		minVolumeSize = *dogu.MinVolumeSize
 	}
 
-	return &v2.Dogu{
+	return &v3beta1.Dogu{
 		TypeMeta: metav1.TypeMeta{},
 		ObjectMeta: metav1.ObjectMeta{
 			Name: string(dogu.Name.SimpleName),
@@ -99,10 +144,13 @@ func toDoguCR(dogu *ecosystem.DoguInstallation) *v2.Dogu {
 				"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 			},
 		},
-		Spec: v2.DoguSpec{
-			Name:    dogu.Name.String(),
-			Version: dogu.Version.Raw,
-			Resources: v2.DoguResources{
+		Spec: v3beta1.DoguSpec{
+			Name:          string(dogu.Name.SimpleName),
+			DoguNamespace: string(dogu.Name.Namespace),
+			Version:       dogu.Version.Raw,
+			// dogus installed via blueprint are always v2 dogus for now
+			DoguApiVersion: v3beta1.DoguApiVersionV2,
+			Resources: v3beta1.DoguResources{
 				// always set MinDataVolumeSize instead of the deprecated DataVolumeSize
 				// the dogu-operator has a default of 2GiB if this field is 0 or not set
 				// we just always set this value, if a new dogu CR is created via blueprint
@@ -111,21 +159,21 @@ func toDoguCR(dogu *ecosystem.DoguInstallation) *v2.Dogu {
 			},
 			SupportMode:         false,
 			PauseReconciliation: false, // should be always false on installation
-			UpgradeConfig: v2.UpgradeConfig{
+			UpgradeConfig: v3beta1.UpgradeConfig{
 				AllowNamespaceSwitch: dogu.UpgradeConfig.AllowNamespaceSwitch,
 				ForceUpgrade:         false,
 			},
 			AdditionalMounts: toDoguCRAdditionalMounts(dogu.AdditionalMounts),
 		},
-		Status: v2.DoguStatus{},
+		Status: v3beta1.DoguStatus{},
 	}
 }
 
-func toDoguCRAdditionalMounts(mounts []ecosystem.AdditionalMount) []v2.DataMount {
-	var result []v2.DataMount
+func toDoguCRAdditionalMounts(mounts []ecosystem.AdditionalMount) []v3beta1.DataMount {
+	var result []v3beta1.DataMount
 	for _, m := range mounts {
-		result = append(result, v2.DataMount{
-			SourceType: v2.DataSourceType(m.SourceType),
+		result = append(result, v3beta1.DataMount{
+			SourceType: v3beta1.DataSourceType(m.SourceType),
 			Name:       m.Name,
 			Volume:     m.Volume,
 			Subfolder:  m.Subfolder,
@@ -140,13 +188,14 @@ type doguCRPatch struct {
 
 type doguSpecPatch struct {
 	// do not use omitempty, because we cannot delete things then
-	Name                string             `json:"name"`
-	Version             string             `json:"version"`
-	Resources           doguResourcesPatch `json:"resources"`
-	SupportMode         bool               `json:"supportMode"`
-	PauseReconciliation bool               `json:"pauseReconciliation"`
-	UpgradeConfig       upgradeConfigPatch `json:"upgradeConfig"`
-	AdditionalMounts    []v2.DataMount     `json:"additionalMounts"`
+	Name                string              `json:"name"`
+	DoguNamespace       string              `json:"doguNamespace"`
+	Version             string              `json:"version"`
+	Resources           doguResourcesPatch  `json:"resources"`
+	SupportMode         bool                `json:"supportMode"`
+	PauseReconciliation bool                `json:"pauseReconciliation"`
+	UpgradeConfig       upgradeConfigPatch  `json:"upgradeConfig"`
+	AdditionalMounts    []v3beta1.DataMount `json:"additionalMounts"`
 }
 
 type upgradeConfigPatch struct {
@@ -171,8 +220,9 @@ func toDoguCRPatch(dogu *ecosystem.DoguInstallation) *doguCRPatch {
 
 	return &doguCRPatch{
 		Spec: doguSpecPatch{
-			Name:    dogu.Name.String(),
-			Version: dogu.Version.Raw,
+			Name:          string(dogu.Name.SimpleName),
+			DoguNamespace: string(dogu.Name.Namespace),
+			Version:       dogu.Version.Raw,
 			Resources: doguResourcesPatch{
 				// replace the deprecated value from the dogu CR with an empty string and also set the new one
 				// the dogu-operator has a default of 2Gi if this field is 0 or not set

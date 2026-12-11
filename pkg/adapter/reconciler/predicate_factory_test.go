@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	doguv3beta1 "github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/stretchr/testify/assert"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -268,20 +268,20 @@ func TestSecretContentChanged(t *testing.T) {
 func TestDoguSpecChanged(t *testing.T) {
 	tests := []struct {
 		name     string
-		oldDogu  *v2.Dogu
-		newDogu  *v2.Dogu
+		oldDogu  *doguv3beta1.Dogu
+		newDogu  *doguv3beta1.Dogu
 		expected bool
 	}{
 		{
 			name: "spec changed",
-			oldDogu: &v2.Dogu{
-				Spec: v2.DoguSpec{
+			oldDogu: &doguv3beta1.Dogu{
+				Spec: doguv3beta1.DoguSpec{
 					Name:    "old-name",
 					Version: "1.2.3-1",
 				},
 			},
-			newDogu: &v2.Dogu{
-				Spec: v2.DoguSpec{
+			newDogu: &doguv3beta1.Dogu{
+				Spec: doguv3beta1.DoguSpec{
 					Name:    "new-name",
 					Version: "1.2.3-2",
 				},
@@ -290,14 +290,14 @@ func TestDoguSpecChanged(t *testing.T) {
 		},
 		{
 			name: "no change",
-			oldDogu: &v2.Dogu{
-				Spec: v2.DoguSpec{
+			oldDogu: &doguv3beta1.Dogu{
+				Spec: doguv3beta1.DoguSpec{
 					Name:    "same-name",
 					Version: "1.2.3-1",
 				},
 			},
-			newDogu: &v2.Dogu{
-				Spec: v2.DoguSpec{
+			newDogu: &doguv3beta1.Dogu{
+				Spec: doguv3beta1.DoguSpec{
 					Name:    "same-name",
 					Version: "1.2.3-1",
 				},

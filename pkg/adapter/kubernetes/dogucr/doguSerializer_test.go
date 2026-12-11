@@ -8,7 +8,7 @@ import (
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/stretchr/testify/assert"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -20,7 +20,7 @@ var (
 		SimpleName: "ldap",
 	}
 	volSize25G       = resource.MustParse("25G")
-	defaultVolSize   = resource.MustParse(v2.DefaultVolumeSize)
+	defaultVolSize   = resource.MustParse(defaultMinDataVolumeSize)
 	storageClassName = "storageClassName"
 	postgresDoguName = cescommons.QualifiedName{
 		Namespace:  cescommons.Namespace("official"),
@@ -35,7 +35,7 @@ var (
 
 func Test_parseDoguCR(t *testing.T) {
 	type args struct {
-		cr *v2.Dogu
+		cr *v3beta1.Dogu
 	}
 	pointInTime := metav1.NewTime(time.Date(2024, 9, 23, 10, 0, 0, 0, time.UTC))
 	tests := []struct {
@@ -52,25 +52,26 @@ func Test_parseDoguCR(t *testing.T) {
 		},
 		{
 			name: "ok",
-			args: args{cr: &v2.Dogu{
+			args: args{cr: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:            "postgresql",
 					ResourceVersion: crResourceVersion,
 				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: version3214.Raw,
-					Resources: v2.DoguResources{
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
+					Resources: v3beta1.DoguResources{
 						StorageClassName: &storageClassName,
 					},
-					UpgradeConfig: v2.UpgradeConfig{
+					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: true,
 					},
 				},
-				Status: v2.DoguStatus{
-					Status:           v2.DoguStatusInstalled,
-					Health:           v2.AvailableHealthStatus,
+				Status: v3beta1.DoguStatus{
+					Status:           "installed",
+					Health:           v3beta1.AvailableHealthStatus,
 					InstalledVersion: version3213.Raw,
 					StartedAt:        pointInTime,
 				},
@@ -93,23 +94,24 @@ func Test_parseDoguCR(t *testing.T) {
 		},
 		{
 			name: "cannot parse version",
-			args: args{cr: &v2.Dogu{
+			args: args{cr: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:            "postgresql",
 					ResourceVersion: "abc",
 				},
-				Spec: v2.DoguSpec{
-					Name:      "official/postgresql",
-					Version:   "vxyz",
-					Resources: v2.DoguResources{},
-					UpgradeConfig: v2.UpgradeConfig{
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       "vxyz",
+					Resources:     v3beta1.DoguResources{},
+					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
 					},
 				},
-				Status: v2.DoguStatus{
-					Status: v2.DoguStatusInstalled,
-					Health: v2.AvailableHealthStatus,
+				Status: v3beta1.DoguStatus{
+					Status: "installed",
+					Health: v3beta1.AvailableHealthStatus,
 				},
 			}},
 			want:    nil,
@@ -117,23 +119,24 @@ func Test_parseDoguCR(t *testing.T) {
 		},
 		{
 			name: "cannot parse installed version",
-			args: args{cr: &v2.Dogu{
+			args: args{cr: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:            "postgresql",
 					ResourceVersion: "abc",
 				},
-				Spec: v2.DoguSpec{
-					Name:      "official/postgresql",
-					Version:   version3214.Raw,
-					Resources: v2.DoguResources{},
-					UpgradeConfig: v2.UpgradeConfig{
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
+					Resources:     v3beta1.DoguResources{},
+					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
 					},
 				},
-				Status: v2.DoguStatus{
-					Status:           v2.DoguStatusInstalled,
-					Health:           v2.AvailableHealthStatus,
+				Status: v3beta1.DoguStatus{
+					Status:           "installed",
+					Health:           v3beta1.AvailableHealthStatus,
 					InstalledVersion: "xyvz",
 				},
 			}},
@@ -142,23 +145,24 @@ func Test_parseDoguCR(t *testing.T) {
 		},
 		{
 			name: "accepts empty installed version",
-			args: args{cr: &v2.Dogu{
+			args: args{cr: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:            "postgresql",
 					ResourceVersion: "abc",
 				},
-				Spec: v2.DoguSpec{
-					Name:      "official/postgresql",
-					Version:   version3214.Raw,
-					Resources: v2.DoguResources{},
-					UpgradeConfig: v2.UpgradeConfig{
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
+					Resources:     v3beta1.DoguResources{},
+					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
 					},
 				},
-				Status: v2.DoguStatus{
-					Status:           v2.DoguStatusInstalled,
-					Health:           v2.AvailableHealthStatus,
+				Status: v3beta1.DoguStatus{
+					Status:           "installed",
+					Health:           v3beta1.AvailableHealthStatus,
 					InstalledVersion: "",
 				},
 			}},
@@ -177,25 +181,26 @@ func Test_parseDoguCR(t *testing.T) {
 		},
 		{
 			name: "parse additional mounts",
-			args: args{cr: &v2.Dogu{
+			args: args{cr: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:            "postgresql",
 					ResourceVersion: "abc",
 				},
-				Spec: v2.DoguSpec{
-					Name:      "official/postgresql",
-					Version:   version3214.Raw,
-					Resources: v2.DoguResources{},
-					AdditionalMounts: []v2.DataMount{
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
+					Resources:     v3beta1.DoguResources{},
+					AdditionalMounts: []v3beta1.DataMount{
 						{
-							SourceType: v2.DataSourceConfigMap,
+							SourceType: v3beta1.DataSourceConfigMap,
 							Name:       "configmap",
 							Volume:     "volume",
 							Subfolder:  "subfolder",
 						},
 						{
-							SourceType: v2.DataSourceSecret,
+							SourceType: v3beta1.DataSourceSecret,
 							Name:       "secret",
 							Volume:     "secvolume",
 							Subfolder:  "secsubfolder",
@@ -227,16 +232,17 @@ func Test_parseDoguCR(t *testing.T) {
 		},
 		{
 			name: "parse deprecated DataVolumeSize",
-			args: args{cr: &v2.Dogu{
+			args: args{cr: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:            "postgresql",
 					ResourceVersion: "abc",
 				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: version3214.Raw,
-					Resources: v2.DoguResources{
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
+					Resources: v3beta1.DoguResources{
 						DataVolumeSize: "25G",
 					},
 				},
@@ -251,16 +257,17 @@ func Test_parseDoguCR(t *testing.T) {
 		},
 		{
 			name: "prefer MinDataVolumeSize over DataVolumeSize",
-			args: args{cr: &v2.Dogu{
+			args: args{cr: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:            "postgresql",
 					ResourceVersion: "abc",
 				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: version3214.Raw,
-					Resources: v2.DoguResources{
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
+					Resources: v3beta1.DoguResources{
 						DataVolumeSize:    "20G",
 						MinDataVolumeSize: volSize25G,
 					},
@@ -276,16 +283,17 @@ func Test_parseDoguCR(t *testing.T) {
 		},
 		{
 			name: "parse MinDataVolumeSize without DataVolumeSize",
-			args: args{cr: &v2.Dogu{
+			args: args{cr: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:            "postgresql",
 					ResourceVersion: "abc",
 				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: version3214.Raw,
-					Resources: v2.DoguResources{
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
+					Resources: v3beta1.DoguResources{
 						MinDataVolumeSize: volSize25G,
 					},
 				},
@@ -317,7 +325,7 @@ func Test_toDoguCR(t *testing.T) {
 	tests := []struct {
 		name string
 		dogu *ecosystem.DoguInstallation
-		want *v2.Dogu
+		want *v3beta1.Dogu
 	}{
 		{
 			name: "ok",
@@ -331,7 +339,7 @@ func Test_toDoguCR(t *testing.T) {
 				},
 				PauseReconciliation: true,
 			},
-			want: &v2.Dogu{
+			want: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "postgresql",
@@ -346,19 +354,21 @@ func Test_toDoguCR(t *testing.T) {
 						"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 					},
 				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: version3214.Raw,
-					Resources: v2.DoguResources{
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        version3214.Raw,
+					DoguApiVersion: v3beta1.DoguApiVersionV2,
+					Resources: v3beta1.DoguResources{
 						DataVolumeSize: "",
 					},
-					UpgradeConfig: v2.UpgradeConfig{
+					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: true,
 						ForceUpgrade:         false,
 					},
 					PauseReconciliation: false, // should be always false on installation
 				},
-				Status: v2.DoguStatus{},
+				Status: v3beta1.DoguStatus{},
 			},
 		},
 		{
@@ -381,7 +391,7 @@ func Test_toDoguCR(t *testing.T) {
 					},
 				},
 			},
-			want: &v2.Dogu{
+			want: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "postgresql",
@@ -396,25 +406,27 @@ func Test_toDoguCR(t *testing.T) {
 						"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 					},
 				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: version3214.Raw,
-					AdditionalMounts: []v2.DataMount{
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        version3214.Raw,
+					DoguApiVersion: v3beta1.DoguApiVersionV2,
+					AdditionalMounts: []v3beta1.DataMount{
 						{
-							SourceType: v2.DataSourceConfigMap,
+							SourceType: v3beta1.DataSourceConfigMap,
 							Name:       "configmap",
 							Volume:     "volume",
 							Subfolder:  "subfolder",
 						},
 						{
-							SourceType: v2.DataSourceSecret,
+							SourceType: v3beta1.DataSourceSecret,
 							Name:       "secret",
 							Volume:     "secvolume",
 							Subfolder:  "secsubfolder",
 						},
 					},
 				},
-				Status: v2.DoguStatus{},
+				Status: v3beta1.DoguStatus{},
 			},
 		},
 		{
@@ -429,7 +441,7 @@ func Test_toDoguCR(t *testing.T) {
 				},
 				MinVolumeSize: &volSize25G,
 			},
-			want: &v2.Dogu{
+			want: &v3beta1.Dogu{
 				TypeMeta: metav1.TypeMeta{},
 				ObjectMeta: metav1.ObjectMeta{
 					Name: "postgresql",
@@ -444,18 +456,20 @@ func Test_toDoguCR(t *testing.T) {
 						"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 					},
 				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: version3214.Raw,
-					Resources: v2.DoguResources{
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        version3214.Raw,
+					DoguApiVersion: v3beta1.DoguApiVersionV2,
+					Resources: v3beta1.DoguResources{
 						MinDataVolumeSize: volSize25G,
 					},
-					UpgradeConfig: v2.UpgradeConfig{
+					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: true,
 						ForceUpgrade:         false,
 					},
 				},
-				Status: v2.DoguStatus{},
+				Status: v3beta1.DoguStatus{},
 			},
 		},
 	}
@@ -488,8 +502,9 @@ func Test_toDoguCRPatch(t *testing.T) {
 			},
 			want: &doguCRPatch{
 				Spec: doguSpecPatch{
-					Name:    "official/postgresql",
-					Version: version3214.Raw,
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
 					UpgradeConfig: upgradeConfigPatch{
 						AllowNamespaceSwitch: true,
 					},
@@ -532,7 +547,7 @@ func Test_toDoguCRPatchBytes(t *testing.T) {
 					{SourceType: ecosystem.DataSourceConfigMap, Name: "test", Volume: "volume", Subfolder: subfolder},
 				},
 			},
-			want:    "{\"spec\":{\"name\":\"official/postgresql\",\"version\":\"3.2.1-4\",\"resources\":{\"dataVolumeSize\":\"\",\"minDataVolumeSize\":\"2Gi\",\"storageClassName\":\"example-storage-class\"},\"supportMode\":false,\"pauseReconciliation\":false,\"upgradeConfig\":{\"allowNamespaceSwitch\":true,\"forceUpgrade\":false},\"additionalMounts\":[{\"sourceType\":\"ConfigMap\",\"name\":\"test\",\"volume\":\"volume\",\"subfolder\":\"subfolder\"}]}}",
+			want:    "{\"spec\":{\"name\":\"postgresql\",\"doguNamespace\":\"official\",\"version\":\"3.2.1-4\",\"resources\":{\"dataVolumeSize\":\"\",\"minDataVolumeSize\":\"2Gi\",\"storageClassName\":\"example-storage-class\"},\"supportMode\":false,\"pauseReconciliation\":false,\"upgradeConfig\":{\"allowNamespaceSwitch\":true,\"forceUpgrade\":false},\"additionalMounts\":[{\"sourceType\":\"ConfigMap\",\"name\":\"test\",\"volume\":\"volume\",\"subfolder\":\"subfolder\"}]}}",
 			wantErr: assert.NoError,
 		},
 		{
@@ -550,7 +565,7 @@ func Test_toDoguCRPatchBytes(t *testing.T) {
 					{SourceType: ecosystem.DataSourceConfigMap, Name: "test", Volume: "volume", Subfolder: subfolder},
 				},
 			},
-			want:    "{\"spec\":{\"name\":\"official/postgresql\",\"version\":\"3.2.1-4\",\"resources\":{\"dataVolumeSize\":\"\",\"minDataVolumeSize\":\"0\",\"storageClassName\":\"example-storage-class\"},\"supportMode\":false,\"pauseReconciliation\":false,\"upgradeConfig\":{\"allowNamespaceSwitch\":true,\"forceUpgrade\":false},\"additionalMounts\":[{\"sourceType\":\"ConfigMap\",\"name\":\"test\",\"volume\":\"volume\",\"subfolder\":\"subfolder\"}]}}",
+			want:    "{\"spec\":{\"name\":\"postgresql\",\"doguNamespace\":\"official\",\"version\":\"3.2.1-4\",\"resources\":{\"dataVolumeSize\":\"\",\"minDataVolumeSize\":\"0\",\"storageClassName\":\"example-storage-class\"},\"supportMode\":false,\"pauseReconciliation\":false,\"upgradeConfig\":{\"allowNamespaceSwitch\":true,\"forceUpgrade\":false},\"additionalMounts\":[{\"sourceType\":\"ConfigMap\",\"name\":\"test\",\"volume\":\"volume\",\"subfolder\":\"subfolder\"}]}}",
 			wantErr: assert.NoError,
 		},
 	}
@@ -563,4 +578,241 @@ func Test_toDoguCRPatchBytes(t *testing.T) {
 			assert.Equalf(t, tt.want, string(got), "toDoguCRPatchBytes(%v)", tt.dogu)
 		})
 	}
+}
+
+func Test_parseDoguCR_missingDoguNamespace(t *testing.T) {
+	cr := &v3beta1.Dogu{
+		Spec: v3beta1.DoguSpec{
+			Name:    "postgresql",
+			Version: version3214.Raw,
+		},
+	}
+
+	_, err := parseDoguCR(cr)
+
+	assert.ErrorContains(t, err, "cannot load dogu CR as it cannot be parsed correctly")
+}
+
+func Test_getMinDataVolumeSize(t *testing.T) {
+	tests := []struct {
+		name      string
+		resources v3beta1.DoguResources
+		want      resource.Quantity
+		wantErr   assert.ErrorAssertionFunc
+	}{
+		{
+			name:      "default if nothing is set",
+			resources: v3beta1.DoguResources{},
+			want:      defaultVolSize,
+			wantErr:   assert.NoError,
+		},
+		{
+			name:      "use deprecated DataVolumeSize",
+			resources: v3beta1.DoguResources{DataVolumeSize: "25G"},
+			want:      volSize25G,
+			wantErr:   assert.NoError,
+		},
+		{
+			name: "prefer MinDataVolumeSize",
+			resources: v3beta1.DoguResources{
+				DataVolumeSize:    "1G",
+				MinDataVolumeSize: volSize25G,
+			},
+			want:    volSize25G,
+			wantErr: assert.NoError,
+		},
+		{
+			name:      "error on invalid deprecated DataVolumeSize",
+			resources: v3beta1.DoguResources{DataVolumeSize: "abc"},
+			want:      resource.Quantity{},
+			wantErr:   assert.Error,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := getMinDataVolumeSize(tt.resources)
+			tt.wantErr(t, err)
+			assert.True(t, tt.want.Equal(got), "want %s, got %s", tt.want.String(), got.String())
+		})
+	}
+}
+
+func Test_parseDoguCR_doguApiVersion(t *testing.T) {
+	t.Run("should detect v3 dogu", func(t *testing.T) {
+		cr := &v3beta1.Dogu{
+			ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+			Spec: v3beta1.DoguSpec{
+				Name:           "postgresql",
+				DoguNamespace:  "official",
+				Version:        version3214.Raw,
+				DoguApiVersion: v3beta1.DoguApiVersionV3,
+			},
+			Status: v3beta1.DoguStatus{Conditions: healthyCondition(metav1.ConditionTrue)},
+		}
+
+		got, err := parseDoguCR(cr)
+
+		assert.NoError(t, err)
+		assert.Equal(t, &ecosystem.DoguInstallation{
+			Name:   postgresDoguName,
+			IsV3:   true,
+			Health: ecosystem.AvailableHealthStatus,
+		}, got)
+		assert.True(t, got.IsV3)
+	})
+
+	t.Run("should parse v3 dogu with unparsable fields", func(t *testing.T) {
+		cr := &v3beta1.Dogu{
+			ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+			Spec: v3beta1.DoguSpec{
+				Name:           "postgresql",
+				DoguNamespace:  "official",
+				Version:        "not a version",
+				DoguApiVersion: v3beta1.DoguApiVersionV3,
+				Resources:      v3beta1.DoguResources{DataVolumeSize: "not a quantity"},
+			},
+			Status: v3beta1.DoguStatus{InstalledVersion: "also not a version"},
+		}
+
+		got, err := parseDoguCR(cr)
+
+		assert.NoError(t, err)
+		assert.True(t, got.IsV3)
+		assert.Equal(t, postgresDoguName, got.Name)
+		assert.Nil(t, got.MinVolumeSize)
+	})
+
+	t.Run("should fail for v3 dogu without dogu namespace", func(t *testing.T) {
+		cr := &v3beta1.Dogu{
+			Spec: v3beta1.DoguSpec{
+				Name:           "postgresql",
+				DoguApiVersion: v3beta1.DoguApiVersionV3,
+			},
+		}
+
+		_, err := parseDoguCR(cr)
+
+		assert.ErrorContains(t, err, "cannot load dogu CR as it cannot be parsed correctly")
+	})
+
+	for _, apiVersion := range []v3beta1.DoguApiVersion{v3beta1.DoguApiVersionV2, ""} {
+		t.Run(fmt.Sprintf("should not detect v3 dogu for doguApiVersion %q", apiVersion), func(t *testing.T) {
+			cr := &v3beta1.Dogu{
+				ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        version3214.Raw,
+					DoguApiVersion: apiVersion,
+				},
+			}
+
+			got, err := parseDoguCR(cr)
+
+			assert.NoError(t, err)
+			assert.False(t, got.IsV3)
+			assert.Equal(t, version3214, got.Version)
+			assert.Equal(t, &defaultVolSize, got.MinVolumeSize)
+		})
+
+		t.Run(fmt.Sprintf("should still fail on invalid version for doguApiVersion %q", apiVersion), func(t *testing.T) {
+			cr := &v3beta1.Dogu{
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        "not a version",
+					DoguApiVersion: apiVersion,
+				},
+			}
+
+			_, err := parseDoguCR(cr)
+
+			assert.ErrorContains(t, err, "cannot load dogu CR as it cannot be parsed correctly")
+		})
+	}
+}
+
+func healthyCondition(status metav1.ConditionStatus) []metav1.Condition {
+	return []metav1.Condition{{Type: v3beta1.ConditionHealthy, Status: status}}
+}
+
+func newDoguCRWithStatus(apiVersion v3beta1.DoguApiVersion, status v3beta1.DoguStatus) *v3beta1.Dogu {
+	return &v3beta1.Dogu{
+		ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+		Spec: v3beta1.DoguSpec{
+			Name:           "postgresql",
+			DoguNamespace:  "official",
+			Version:        version3214.Raw,
+			DoguApiVersion: apiVersion,
+		},
+		Status: status,
+	}
+}
+
+func Test_parseDoguCR_health(t *testing.T) {
+	t.Run("v3 dogu", func(t *testing.T) {
+		tests := []struct {
+			name       string
+			conditions []metav1.Condition
+			want       ecosystem.HealthStatus
+		}{
+			{name: "healthy condition true", conditions: healthyCondition(metav1.ConditionTrue), want: ecosystem.AvailableHealthStatus},
+			{name: "healthy condition false", conditions: healthyCondition(metav1.ConditionFalse), want: ecosystem.UnavailableHealthStatus},
+			{name: "healthy condition unknown", conditions: healthyCondition(metav1.ConditionUnknown), want: string(v3beta1.UnknownHealthStatus)},
+			{name: "healthy condition missing", conditions: nil, want: ecosystem.UnavailableHealthStatus},
+			{
+				name:       "only other conditions",
+				conditions: []metav1.Condition{{Type: v3beta1.ConditionReady, Status: metav1.ConditionTrue}},
+				want:       ecosystem.UnavailableHealthStatus,
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				cr := newDoguCRWithStatus(v3beta1.DoguApiVersionV3, v3beta1.DoguStatus{Conditions: tt.conditions})
+
+				got, err := parseDoguCR(cr)
+
+				assert.NoError(t, err)
+				assert.Equal(t, tt.want, got.Health)
+			})
+		}
+
+		t.Run("condition wins over contradicting status.health", func(t *testing.T) {
+			cr := newDoguCRWithStatus(v3beta1.DoguApiVersionV3, v3beta1.DoguStatus{
+				Health:     v3beta1.AvailableHealthStatus,
+				Conditions: healthyCondition(metav1.ConditionFalse),
+			})
+
+			got, err := parseDoguCR(cr)
+
+			assert.NoError(t, err)
+			assert.Equal(t, ecosystem.UnavailableHealthStatus, got.Health)
+		})
+	})
+
+	t.Run("v2 dogu", func(t *testing.T) {
+		tests := []struct {
+			name      string
+			health    v3beta1.HealthStatus
+			condition metav1.ConditionStatus
+			want      ecosystem.HealthStatus
+		}{
+			{name: "status.health available wins over healthy condition false", health: v3beta1.AvailableHealthStatus, condition: metav1.ConditionFalse, want: ecosystem.AvailableHealthStatus},
+			{name: "status.health unavailable wins over healthy condition true", health: v3beta1.UnavailableHealthStatus, condition: metav1.ConditionTrue, want: ecosystem.UnavailableHealthStatus},
+			{name: "empty status.health stays pending", health: v3beta1.PendingHealthStatus, condition: metav1.ConditionTrue, want: ecosystem.PendingHealthStatus},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				cr := newDoguCRWithStatus(v3beta1.DoguApiVersionV2, v3beta1.DoguStatus{
+					Health:     tt.health,
+					Conditions: healthyCondition(tt.condition),
+				})
+
+				got, err := parseDoguCR(cr)
+
+				assert.NoError(t, err)
+				assert.Equal(t, tt.want, got.Health)
+			})
+		}
+	})
 }

@@ -17,7 +17,7 @@ import (
 
 	bpv3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
-	doguv2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	doguv3beta1 "github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 )
 
 // BlueprintReconciler reconciles a Blueprint object
@@ -135,12 +135,12 @@ func (r *BlueprintReconciler) getSecretKind(mgr ctrl.Manager) source.TypedSyncin
 func (r *BlueprintReconciler) getDoguKind(mgr ctrl.Manager) source.TypedSyncingSource[reconcile.Request] {
 	return source.TypedKind(
 		mgr.GetCache(),
-		&doguv2.Dogu{},
-		handler.TypedEnqueueRequestsFromMapFunc(func(ctx context.Context, d *doguv2.Dogu) []reconcile.Request {
+		&doguv3beta1.Dogu{},
+		handler.TypedEnqueueRequestsFromMapFunc(func(ctx context.Context, d *doguv3beta1.Dogu) []reconcile.Request {
 			return r.getBlueprintRequest(ctx)
 		}),
 		predicate.And(
-			makeResourcePredicate[*doguv2.Dogu](r.hasOperatorNamespace),
+			makeResourcePredicate[*doguv3beta1.Dogu](r.hasOperatorNamespace),
 			makeContentPredicate(&r.debounce, r.window, doguSpecChanged),
 		),
 	)

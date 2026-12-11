@@ -39,6 +39,9 @@ type DoguInstallation struct {
 	StorageClassName *string
 	// AdditionalMounts provides the possibility to mount additional data into the dogu.
 	AdditionalMounts []AdditionalMount
+	// IsV3 marks a dogu which is deployed via dogu API version v3. Such dogus are only read and not managed
+	// by the blueprint operator. Therefore, only Name and Health are set for them.
+	IsV3 bool
 }
 
 type ReverseProxyConfig struct {

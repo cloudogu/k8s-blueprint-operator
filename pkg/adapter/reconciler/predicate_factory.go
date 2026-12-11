@@ -4,7 +4,7 @@ import (
 	"time"
 
 	bpv3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	doguv3beta1 "github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -49,7 +49,7 @@ func secretContentChanged(oldS, newS *corev1.Secret) bool {
 		!equality.Semantic.DeepEqual(oldS.Immutable, newS.Immutable)
 }
 
-func doguSpecChanged(oldObj, newObj *v2.Dogu) bool {
+func doguSpecChanged(oldObj, newObj *doguv3beta1.Dogu) bool {
 	return !equality.Semantic.DeepEqual(oldObj.Spec, newObj.Spec)
 }
 

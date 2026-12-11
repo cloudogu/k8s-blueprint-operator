@@ -20,6 +20,13 @@ import (
 
 const blueprintSpecRepoContextKey = "blueprintSpecRepoContext"
 
+const (
+	// eventActionLoadBlueprint is the action of events, which occur while loading the blueprint CR.
+	eventActionLoadBlueprint = "LoadBlueprint"
+	// eventActionReconcileBlueprint is the action of events, which occur while reconciling the blueprint.
+	eventActionReconcileBlueprint = "ReconcileBlueprint"
+)
+
 type blueprintSpecRepoContext struct {
 	resourceVersion string
 }
@@ -91,7 +98,7 @@ func (repo *blueprintSpecRepo) GetById(ctx context.Context, blueprintId string) 
 	err = serializerv2.SerializeBlueprintAndMask(blueprintSpec, blueprintCR.Spec.Blueprint, maskManifest)
 	if err != nil {
 		invalidErrorEvent := domain.BlueprintSpecInvalidEvent{ValidationError: err}
-		repo.eventRecorder.Event(blueprintCR, corev1.EventTypeWarning, invalidErrorEvent.Name(), invalidErrorEvent.Message())
+		repo.recordEvent(blueprintCR, corev1.EventTypeWarning, eventActionLoadBlueprint, invalidErrorEvent)
 		return nil, fmt.Errorf("could not deserialize blueprint CR %q: %w", blueprintId, err)
 	}
 
@@ -107,7 +114,7 @@ func (repo *blueprintSpecRepo) getMaskManifest(ctx context.Context, blueprintId 
 	if blueprintCR.Spec.MaskSource.Manifest != nil && blueprintCR.Spec.MaskSource.CrRef != nil {
 		err := &domain.InvalidBlueprintError{Message: "blueprint mask and mask ref cannot be set at the same time"}
 		invalidErrorEvent := domain.BlueprintSpecInvalidEvent{ValidationError: err}
-		repo.eventRecorder.Event(blueprintCR, corev1.EventTypeWarning, invalidErrorEvent.Name(), invalidErrorEvent.Message())
+		repo.recordEvent(blueprintCR, corev1.EventTypeWarning, eventActionLoadBlueprint, invalidErrorEvent)
 		return nil, fmt.Errorf("could not deserialize blueprint CR %q: %w", blueprintId, err)
 	}
 
@@ -234,6 +241,11 @@ func getPersistenceContext(ctx context.Context, spec *domain.BlueprintSpec) (blu
 
 func (repo *blueprintSpecRepo) publishEvents(blueprintCR *bpv3.Blueprint, events []domain.Event) {
 	for _, event := range events {
-		repo.eventRecorder.Event(blueprintCR, corev1.EventTypeNormal, event.Name(), event.Message())
+		repo.recordEvent(blueprintCR, corev1.EventTypeNormal, eventActionReconcileBlueprint, event)
 	}
+}
+
+func (repo *blueprintSpecRepo) recordEvent(blueprintCR *bpv3.Blueprint, eventType string, action string, event domain.Event) {
+	// use the message as an argument, as the note is a format string and the message could contain '%'
+	repo.eventRecorder.Eventf(blueprintCR, nil, eventType, event.Name(), action, "%s", event.Message())
 }
