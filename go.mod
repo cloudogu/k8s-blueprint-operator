@@ -9,7 +9,7 @@ require (
 	github.com/cloudogu/k8s-backup-lib v1.12.0
 	github.com/cloudogu/k8s-blueprint-lib/v3 v3.2.0
 	github.com/cloudogu/k8s-debug-mode-cr-lib v1.1.0
-	github.com/cloudogu/k8s-dogu-lib/v3 v3.6.0
+	github.com/cloudogu/k8s-dogu-lib/v3 v3.7.0
 	github.com/cloudogu/k8s-registry-lib v1.0.0
 	github.com/cloudogu/remote-dogu-descriptor-lib v0.1.1
 	github.com/go-logr/logr v1.4.4

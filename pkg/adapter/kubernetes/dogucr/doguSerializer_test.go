@@ -758,7 +758,7 @@ func Test_parseDoguCR_health(t *testing.T) {
 		}{
 			{name: "healthy condition true", conditions: healthyCondition(metav1.ConditionTrue), want: ecosystem.AvailableHealthStatus},
 			{name: "healthy condition false", conditions: healthyCondition(metav1.ConditionFalse), want: ecosystem.UnavailableHealthStatus},
-			{name: "healthy condition unknown", conditions: healthyCondition(metav1.ConditionUnknown), want: ecosystem.UnavailableHealthStatus},
+			{name: "healthy condition unknown", conditions: healthyCondition(metav1.ConditionUnknown), want: string(v3beta1.UnknownHealthStatus)},
 			{name: "healthy condition missing", conditions: nil, want: ecosystem.UnavailableHealthStatus},
 			{
 				name:       "only other conditions",

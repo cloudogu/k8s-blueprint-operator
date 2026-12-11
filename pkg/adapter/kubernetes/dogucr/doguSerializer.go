@@ -5,12 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
 	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
-	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -27,22 +25,17 @@ func parseDoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 		}
 	}
 
-	if isV3Dogu(cr) {
+	if cr.IsV3() {
 		return parseV3DoguCR(cr)
 	}
 
 	return parseV2DoguCR(cr)
 }
 
-// TODO: replace with (*v3beta1.Dogu).IsV3() as soon as k8s-dogu-lib PR #47 is released
-func isV3Dogu(cr *v3beta1.Dogu) bool {
-	return cr.Spec.DoguApiVersion == v3beta1.DoguApiVersionV3
-}
-
 // parseV3DoguCR parses only the fields of a v3 dogu, which are needed to recognize it.
 // Fields which could fail to parse (e.g. version or volume size) are skipped on purpose, as v3 dogus may contain values which are invalid for v2 dogus.
 func parseV3DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
-	doguName, nameErr := parseDoguName(cr)
+	doguName, nameErr := cr.GetQualifiedName()
 	if nameErr != nil {
 		return nil, &domainservice.InternalError{
 			WrappedError: nameErr,
@@ -51,9 +44,10 @@ func parseV3DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 	}
 
 	return &ecosystem.DoguInstallation{
-		Name:   doguName,
-		IsV3:   true,
-		Health: healthFromConditions(cr.Status),
+		Name: doguName,
+		IsV3: true,
+		// for v3 dogus, the health is derived from the condition Healthy
+		Health: ecosystem.HealthStatus(cr.Status.GetHealthStatus()),
 	}, nil
 }
 
@@ -65,7 +59,7 @@ func parseV2DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 	if cr.Status.InstalledVersion != "" {
 		installedVersion, installedVersionErr = core.ParseVersion(cr.Status.InstalledVersion)
 	}
-	doguName, nameErr := parseDoguName(cr)
+	doguName, nameErr := cr.GetQualifiedName()
 
 	// the dogu-operator has a default of 2Gi if this field is 0 or not set
 	// this getter gives us 2Gi if the field is 0 and also respects the deprecated field
@@ -100,21 +94,6 @@ func parseV2DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 		PersistenceContext: persistenceContext,
 		AdditionalMounts:   parseAdditionalMounts(cr.Spec.AdditionalMounts),
 	}, nil
-}
-
-// healthFromConditions determines the health of a v3 dogu from its condition Healthy.
-//
-// TODO: replace with (v3beta1.DoguStatus).GetHealthStatus() as soon as k8s-dogu-lib PR #47 is released
-func healthFromConditions(status v3beta1.DoguStatus) ecosystem.HealthStatus {
-	if meta.IsStatusConditionTrue(status.Conditions, v3beta1.ConditionHealthy) {
-		return ecosystem.AvailableHealthStatus
-	}
-
-	return ecosystem.UnavailableHealthStatus
-}
-
-func parseDoguName(cr *v3beta1.Dogu) (cescommons.QualifiedName, error) {
-	return cescommons.NewQualifiedName(cescommons.Namespace(cr.Spec.DoguNamespace), cescommons.SimpleName(cr.Spec.Name))
 }
 
 // getMinDataVolumeSize returns the minimal data volume size of the dogu. It respects the deprecated field
