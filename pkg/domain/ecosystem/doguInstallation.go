@@ -38,9 +38,12 @@ type DoguInstallation struct {
 	StorageClassName *string
 	// AdditionalMounts provides the possibility to mount additional data into the dogu.
 	AdditionalMounts []AdditionalMount
-	// IsV3 marks a dogu which is deployed via dogu API version v3. Such dogus are only read and not managed
-	// by the blueprint operator. Therefore, only Name and Health are set for them.
-	IsV3 bool
+	// ApiVersion defines whether the dogu is a v2 dogu or a helm-chart based v3 dogu.
+	ApiVersion DoguApiVersion
+	// Values are free chart values of a v3 dogu.
+	Values map[string]any
+	// MappedValues are meta values of a v3 dogu, defined in its dogu-values-metadata.yaml.
+	MappedValues map[string]string
 }
 
 type ReverseProxyConfig struct {
@@ -85,7 +88,7 @@ type AdditionalMount struct {
 	Subfolder string
 }
 
-// InstallDogu is a factory for new DoguInstallation's.
+// InstallDogu is a factory for new v2 DoguInstallation's.
 func InstallDogu(
 	name cescommons.QualifiedName,
 	version *DoguVersion,
@@ -101,11 +104,39 @@ func InstallDogu(
 	return &DoguInstallation{
 		Name:             name,
 		Version:          doguVersion,
+		ApiVersion:       DoguApiVersionV2,
 		UpgradeConfig:    UpgradeConfig{AllowNamespaceSwitch: false},
 		MinVolumeSize:    minVolumeSize,
 		StorageClassName: storageClassName,
 		AdditionalMounts: additionalMounts,
 	}
+}
+
+// InstallV3Dogu is a factory for v3 DoguInstallation's.
+func InstallV3Dogu(
+	name cescommons.QualifiedName,
+	version *DoguVersion,
+	values map[string]any,
+	mappedValues map[string]string) *DoguInstallation {
+
+	doguVersion := DoguVersion{}
+	if version != nil {
+		doguVersion = *version
+	}
+
+	return &DoguInstallation{
+		Name:          name,
+		Version:       doguVersion,
+		ApiVersion:    DoguApiVersionV3,
+		UpgradeConfig: UpgradeConfig{AllowNamespaceSwitch: false},
+		Values:        values,
+		MappedValues:  mappedValues,
+	}
+}
+
+// IsV3 returns true if the dogu is a helm-chart based v3 dogu.
+func (dogu *DoguInstallation) IsV3() bool {
+	return dogu.ApiVersion == DoguApiVersionV3
 }
 
 func (dogu *DoguInstallation) IsHealthy() bool {
@@ -146,6 +177,12 @@ func (dogu *DoguInstallation) UpdateMinVolumeSize(size *VolumeSize) {
 
 func (dogu *DoguInstallation) UpdateAdditionalMounts(mounts []AdditionalMount) {
 	dogu.AdditionalMounts = mounts
+}
+
+// UpdateValues replaces the values and mapped values of a v3 dogu completely.
+func (dogu *DoguInstallation) UpdateValues(values map[string]any, mappedValues map[string]string) {
+	dogu.Values = values
+	dogu.MappedValues = mappedValues
 }
 
 func (dogu *DoguInstallation) SetReconciliationPaused(isPaused bool) {

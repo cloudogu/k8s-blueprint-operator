@@ -13,8 +13,8 @@ func TestValidateV3DogusDomainUseCase_ValidateNoV3Dogus(t *testing.T) {
 	installedWithV3 := func(t *testing.T) DoguInstallationRepository {
 		m := NewMockDoguInstallationRepository(t)
 		m.EXPECT().GetAll(ctx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
-			"redmine":  {Name: officialRedmine, IsV3: true},
-			"postgres": {Name: officialPostgres, IsV3: true},
+			"redmine":  {Name: officialRedmine, ApiVersion: ecosystem.DoguApiVersionV3},
+			"postgres": {Name: officialPostgres, ApiVersion: ecosystem.DoguApiVersionV3},
 			"scm":      {Name: officialScm},
 		}, nil)
 		return m

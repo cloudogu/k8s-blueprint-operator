@@ -37,6 +37,7 @@ func TestInstallDogu(t *testing.T) {
 	assert.Equal(t, &DoguInstallation{
 		Name:             postgresqlQualifiedName,
 		Version:          version1231,
+		ApiVersion:       DoguApiVersionV2,
 		UpgradeConfig:    UpgradeConfig{AllowNamespaceSwitch: false},
 		MinVolumeSize:    &volumeSize,
 		StorageClassName: &storageClassName,
@@ -298,5 +299,57 @@ func TestDoguInstallation_IsConfigUpToDate(t *testing.T) {
 func TestInstallDogu_IsNotV3(t *testing.T) {
 	dogu := InstallDogu(postgresqlQualifiedName, nil, nil, nil, nil)
 
-	assert.False(t, dogu.IsV3)
+	assert.Equal(t, DoguApiVersionV2, dogu.ApiVersion)
+	assert.False(t, dogu.IsV3())
+}
+
+func TestInstallV3Dogu(t *testing.T) {
+	version := MustParseDoguVersion("1.0.0-dev.3+abc", DoguApiVersionV3)
+	values := map[string]any{"replicas": float64(2)}
+	mappedValues := map[string]string{"logLevel": "debug"}
+
+	dogu := InstallV3Dogu(postgresqlQualifiedName, &version, values, mappedValues)
+
+	assert.Equal(t, &DoguInstallation{
+		Name:          postgresqlQualifiedName,
+		Version:       version,
+		ApiVersion:    DoguApiVersionV3,
+		UpgradeConfig: UpgradeConfig{AllowNamespaceSwitch: false},
+		Values:        values,
+		MappedValues:  mappedValues,
+	}, dogu)
+	assert.True(t, dogu.IsV3())
+}
+
+func TestInstallV3Dogu_withoutVersion(t *testing.T) {
+	dogu := InstallV3Dogu(postgresqlQualifiedName, nil, nil, nil)
+
+	assert.Equal(t, DoguVersion{}, dogu.Version)
+	assert.True(t, dogu.IsV3())
+}
+
+func TestDoguInstallation_IsV3(t *testing.T) {
+	assert.True(t, (&DoguInstallation{ApiVersion: DoguApiVersionV3}).IsV3())
+	assert.False(t, (&DoguInstallation{ApiVersion: DoguApiVersionV2}).IsV3())
+	assert.False(t, (&DoguInstallation{}).IsV3())
+}
+
+func TestDoguInstallation_UpdateValues(t *testing.T) {
+	dogu := &DoguInstallation{
+		ApiVersion:   DoguApiVersionV3,
+		Values:       map[string]any{"old": "value", "manual": "drift"},
+		MappedValues: map[string]string{"old": "value"},
+	}
+	newValues := map[string]any{"new": "value"}
+	newMappedValues := map[string]string{"new": "value"}
+
+	dogu.UpdateValues(newValues, newMappedValues)
+
+	assert.Equal(t, newValues, dogu.Values)
+	assert.Equal(t, newMappedValues, dogu.MappedValues)
+
+	dogu.UpdateValues(nil, nil)
+
+	assert.Nil(t, dogu.Values)
+	assert.Nil(t, dogu.MappedValues)
 }

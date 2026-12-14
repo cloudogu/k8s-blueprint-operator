@@ -35,7 +35,7 @@ func (useCase *ValidateV3DogusDomainUseCase) ValidateNoV3Dogus(ctx context.Conte
 
 	v3Dogus := map[cescommons.SimpleName]bool{}
 	for name, dogu := range installedDogus {
-		if dogu.IsV3 {
+		if dogu.IsV3() {
 			v3Dogus[name] = true
 		}
 	}

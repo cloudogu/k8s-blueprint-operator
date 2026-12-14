@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
@@ -79,8 +80,15 @@ func (repo *doguInstallationRepo) GetAll(ctx context.Context) (map[cescommons.Si
 }
 
 func (repo *doguInstallationRepo) Create(ctx context.Context, dogu *ecosystem.DoguInstallation) error {
-	cr := toDoguCR(dogu)
-	_, err := repo.doguClient.Create(ctx, cr, metav1.CreateOptions{})
+	cr, err := toDoguCR(dogu)
+	if err != nil {
+		return &domainservice.InternalError{
+			WrappedError: err,
+			Message:      fmt.Sprintf("cannot create dogu CR for dogu %q", dogu.Name),
+		}
+	}
+
+	_, err = repo.doguClient.Create(ctx, cr, metav1.CreateOptions{})
 	if err != nil {
 		return &domainservice.InternalError{
 			WrappedError: err,
@@ -92,7 +100,7 @@ func (repo *doguInstallationRepo) Create(ctx context.Context, dogu *ecosystem.Do
 
 func (repo *doguInstallationRepo) Update(ctx context.Context, dogu *ecosystem.DoguInstallation) error {
 	logger := log.FromContext(ctx).WithName("doguInstallationRepo.Update")
-	patch, err := toDoguCRPatchBytes(dogu)
+	patchType, patch, err := toPatch(dogu)
 	if err != nil {
 		return &domainservice.InternalError{
 			WrappedError: err,
@@ -100,7 +108,7 @@ func (repo *doguInstallationRepo) Update(ctx context.Context, dogu *ecosystem.Do
 		}
 	}
 	logger.Info("patch dogu CR", "doguName", dogu.Name, "doguPatch", string(patch))
-	_, err = repo.doguClient.Patch(ctx, string(dogu.Name.SimpleName), types.MergePatchType, patch, metav1.PatchOptions{})
+	_, err = repo.doguClient.Patch(ctx, string(dogu.Name.SimpleName), patchType, patch, metav1.PatchOptions{})
 	if err != nil {
 		return &domainservice.InternalError{
 			WrappedError: err,
@@ -108,6 +116,18 @@ func (repo *doguInstallationRepo) Update(ctx context.Context, dogu *ecosystem.Do
 		}
 	}
 	return nil
+}
+
+// toPatch creates a JSON patch for v3 dogus, which replaces values and mapped values completely, and a merge patch
+// for v2 dogus.
+func toPatch(dogu *ecosystem.DoguInstallation) (types.PatchType, []byte, error) {
+	if dogu.IsV3() {
+		patch, err := toV3DoguCRJSONPatchBytes(dogu)
+		return types.JSONPatchType, patch, err
+	}
+	patch, err := toDoguCRPatchBytes(dogu)
+
+	return types.MergePatchType, patch, err
 }
 
 func (repo *doguInstallationRepo) Delete(ctx context.Context, doguName cescommons.SimpleName) error {

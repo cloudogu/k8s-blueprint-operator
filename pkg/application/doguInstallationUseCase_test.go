@@ -633,9 +633,9 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 			},
 			// v3 dogus are parsed without versions and their config cannot be loaded via the v2 config map name
 			"ldap": {
-				Name:   ldapQualifiedName,
-				IsV3:   true,
-				Health: ecosystem.AvailableHealthStatus,
+				Name:       ldapQualifiedName,
+				ApiVersion: ecosystem.DoguApiVersionV3,
+				Health:     ecosystem.AvailableHealthStatus,
 			},
 		}, nil)
 
@@ -1010,8 +1010,8 @@ func TestDoguInstallationUseCase_CheckDoguHealth(t *testing.T) {
 		doguRepoMock := newMockDoguInstallationRepository(t)
 		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
 			"postgresql": {Name: postgresqlQualifiedName, Health: ecosystem.AvailableHealthStatus},
-			"ldap":       {Name: ldapQualifiedName, IsV3: true, Health: ecosystem.AvailableHealthStatus},
-			"cas":        {Name: casQualifiedName, IsV3: true, Health: ecosystem.UnavailableHealthStatus},
+			"ldap":       {Name: ldapQualifiedName, ApiVersion: ecosystem.DoguApiVersionV3, Health: ecosystem.AvailableHealthStatus},
+			"cas":        {Name: casQualifiedName, ApiVersion: ecosystem.DoguApiVersionV3, Health: ecosystem.UnavailableHealthStatus},
 		}, nil)
 		sut := &DoguInstallationUseCase{doguRepo: doguRepoMock}
 
@@ -1030,7 +1030,7 @@ func TestDoguInstallationUseCase_CheckDoguHealth(t *testing.T) {
 		doguRepoMock := newMockDoguInstallationRepository(t)
 		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
 			"postgresql": {Name: postgresqlQualifiedName, Health: ecosystem.AvailableHealthStatus},
-			"ldap":       {Name: ldapQualifiedName, IsV3: true, Health: ecosystem.AvailableHealthStatus},
+			"ldap":       {Name: ldapQualifiedName, ApiVersion: ecosystem.DoguApiVersionV3, Health: ecosystem.AvailableHealthStatus},
 		}, nil)
 		sut := &DoguInstallationUseCase{doguRepo: doguRepoMock}
 

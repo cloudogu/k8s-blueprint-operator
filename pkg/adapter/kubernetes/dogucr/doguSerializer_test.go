@@ -8,8 +8,11 @@ import (
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
+	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
 	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -77,10 +80,11 @@ func Test_parseDoguCR(t *testing.T) {
 				},
 			}},
 			want: &ecosystem.DoguInstallation{
-				Name:    postgresDoguName,
-				Version: version3214,
-				Status:  "installed",
-				Health:  ecosystem.AvailableHealthStatus,
+				Name:       postgresDoguName,
+				Version:    version3214,
+				ApiVersion: ecosystem.DoguApiVersionV2,
+				Status:     "installed",
+				Health:     ecosystem.AvailableHealthStatus,
 				UpgradeConfig: ecosystem.UpgradeConfig{
 					AllowNamespaceSwitch: true,
 				},
@@ -167,10 +171,11 @@ func Test_parseDoguCR(t *testing.T) {
 				},
 			}},
 			want: &ecosystem.DoguInstallation{
-				Name:    postgresDoguName,
-				Version: version3214,
-				Status:  "installed",
-				Health:  ecosystem.AvailableHealthStatus,
+				Name:       postgresDoguName,
+				Version:    version3214,
+				ApiVersion: ecosystem.DoguApiVersionV2,
+				Status:     "installed",
+				Health:     ecosystem.AvailableHealthStatus,
 				UpgradeConfig: ecosystem.UpgradeConfig{
 					AllowNamespaceSwitch: false,
 				},
@@ -211,6 +216,7 @@ func Test_parseDoguCR(t *testing.T) {
 			want: &ecosystem.DoguInstallation{
 				Name:               postgresDoguName,
 				Version:            version3214,
+				ApiVersion:         ecosystem.DoguApiVersionV2,
 				PersistenceContext: persistenceContext,
 				MinVolumeSize:      &defaultVolSize,
 				AdditionalMounts: []ecosystem.AdditionalMount{
@@ -250,6 +256,7 @@ func Test_parseDoguCR(t *testing.T) {
 			want: &ecosystem.DoguInstallation{
 				Name:               postgresDoguName,
 				Version:            version3214,
+				ApiVersion:         ecosystem.DoguApiVersionV2,
 				PersistenceContext: persistenceContext,
 				MinVolumeSize:      &volSize25G,
 			},
@@ -276,6 +283,7 @@ func Test_parseDoguCR(t *testing.T) {
 			want: &ecosystem.DoguInstallation{
 				Name:               postgresDoguName,
 				Version:            version3214,
+				ApiVersion:         ecosystem.DoguApiVersionV2,
 				PersistenceContext: persistenceContext,
 				MinVolumeSize:      &volSize25G,
 			},
@@ -301,6 +309,7 @@ func Test_parseDoguCR(t *testing.T) {
 			want: &ecosystem.DoguInstallation{
 				Name:               postgresDoguName,
 				Version:            version3214,
+				ApiVersion:         ecosystem.DoguApiVersionV2,
 				PersistenceContext: persistenceContext,
 				MinVolumeSize:      &volSize25G,
 			},
@@ -330,10 +339,11 @@ func Test_toDoguCR(t *testing.T) {
 		{
 			name: "ok",
 			dogu: &ecosystem.DoguInstallation{
-				Name:    postgresDoguName,
-				Version: version3214,
-				Status:  "installed",
-				Health:  ecosystem.AvailableHealthStatus,
+				Name:       postgresDoguName,
+				Version:    version3214,
+				ApiVersion: ecosystem.DoguApiVersionV2,
+				Status:     "installed",
+				Health:     ecosystem.AvailableHealthStatus,
 				UpgradeConfig: ecosystem.UpgradeConfig{
 					AllowNamespaceSwitch: true,
 				},
@@ -374,8 +384,9 @@ func Test_toDoguCR(t *testing.T) {
 		{
 			name: "convert additional mounts",
 			dogu: &ecosystem.DoguInstallation{
-				Name:    postgresDoguName,
-				Version: version3214,
+				Name:       postgresDoguName,
+				Version:    version3214,
+				ApiVersion: ecosystem.DoguApiVersionV2,
 				AdditionalMounts: []ecosystem.AdditionalMount{
 					{
 						SourceType: ecosystem.DataSourceConfigMap,
@@ -432,10 +443,11 @@ func Test_toDoguCR(t *testing.T) {
 		{
 			name: "set MinDataVolumeSize instead of deprecated DataVolumeSize",
 			dogu: &ecosystem.DoguInstallation{
-				Name:    postgresDoguName,
-				Version: version3214,
-				Status:  "installed",
-				Health:  ecosystem.AvailableHealthStatus,
+				Name:       postgresDoguName,
+				Version:    version3214,
+				ApiVersion: ecosystem.DoguApiVersionV2,
+				Status:     "installed",
+				Health:     ecosystem.AvailableHealthStatus,
 				UpgradeConfig: ecosystem.UpgradeConfig{
 					AllowNamespaceSwitch: true,
 				},
@@ -472,11 +484,91 @@ func Test_toDoguCR(t *testing.T) {
 				Status: v3beta1.DoguStatus{},
 			},
 		},
+		{
+			name: "v3 dogu with values",
+			dogu: &ecosystem.DoguInstallation{
+				Name:         postgresDoguName,
+				Version:      ecosystem.MustParseDoguVersion("1.0.0-dev.3+abc", ecosystem.DoguApiVersionV3),
+				ApiVersion:   ecosystem.DoguApiVersionV3,
+				Values:       map[string]any{"replicas": 2, "nested": map[string]any{"key": "value"}},
+				MappedValues: map[string]string{"logLevel": "debug"},
+				UpgradeConfig: ecosystem.UpgradeConfig{
+					AllowNamespaceSwitch: true,
+				},
+				// v2 fields must not be written for v3 dogus
+				MinVolumeSize:    &volSize25G,
+				StorageClassName: &storageClassName,
+				AdditionalMounts: []ecosystem.AdditionalMount{{SourceType: ecosystem.DataSourceConfigMap, Name: "cm", Volume: "data"}},
+			},
+			want: &v3beta1.Dogu{
+				TypeMeta: metav1.TypeMeta{},
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "postgresql",
+					Labels: map[string]string{
+						"app":                        "ces",
+						"k8s.cloudogu.com/app":       "ces",
+						"dogu.name":                  "postgresql",
+						"k8s.cloudogu.com/dogu.name": "postgresql",
+						"app.kubernetes.io/name":     "postgresql",
+						// '+' is not allowed in label values, so the build metadata is cut off
+						"app.kubernetes.io/version":    "1.0.0-dev.3",
+						"app.kubernetes.io/part-of":    "ces",
+						"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
+					},
+				},
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        "1.0.0-dev.3+abc",
+					DoguApiVersion: v3beta1.DoguApiVersionV3,
+					Values:         apiextensionsv1.JSON{Raw: []byte(`{"nested":{"key":"value"},"replicas":2}`)},
+					MappedValues:   map[string]string{"logLevel": "debug"},
+					UpgradeConfig: v3beta1.UpgradeConfig{
+						AllowNamespaceSwitch: true,
+						ForceUpgrade:         false,
+					},
+				},
+				Status: v3beta1.DoguStatus{},
+			},
+		},
+		{
+			name: "v3 dogu without values",
+			dogu: &ecosystem.DoguInstallation{
+				Name:       postgresDoguName,
+				Version:    ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3),
+				ApiVersion: ecosystem.DoguApiVersionV3,
+			},
+			want: &v3beta1.Dogu{
+				TypeMeta: metav1.TypeMeta{},
+				ObjectMeta: metav1.ObjectMeta{
+					Name: "postgresql",
+					Labels: map[string]string{
+						"app":                          "ces",
+						"k8s.cloudogu.com/app":         "ces",
+						"dogu.name":                    "postgresql",
+						"k8s.cloudogu.com/dogu.name":   "postgresql",
+						"app.kubernetes.io/name":       "postgresql",
+						"app.kubernetes.io/version":    "1.0.0",
+						"app.kubernetes.io/part-of":    "ces",
+						"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
+					},
+				},
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        "1.0.0",
+					DoguApiVersion: v3beta1.DoguApiVersionV3,
+					Values:         apiextensionsv1.JSON{Raw: []byte(`{}`)},
+				},
+				Status: v3beta1.DoguStatus{},
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := toDoguCR(tt.dogu)
+			got, err := toDoguCR(tt.dogu)
+			require.NoError(t, err)
 			assert.Equalf(t, tt.want, got, "toDoguCR(%v)", tt.dogu)
 		})
 	}
@@ -491,10 +583,11 @@ func Test_toDoguCRPatch(t *testing.T) {
 		{
 			name: "ok",
 			dogu: &ecosystem.DoguInstallation{
-				Name:    postgresDoguName,
-				Version: version3214,
-				Status:  "installed",
-				Health:  ecosystem.AvailableHealthStatus,
+				Name:       postgresDoguName,
+				Version:    version3214,
+				ApiVersion: ecosystem.DoguApiVersionV2,
+				Status:     "installed",
+				Health:     ecosystem.AvailableHealthStatus,
 				UpgradeConfig: ecosystem.UpgradeConfig{
 					AllowNamespaceSwitch: true,
 				},
@@ -534,10 +627,11 @@ func Test_toDoguCRPatchBytes(t *testing.T) {
 		{
 			name: "ok",
 			dogu: &ecosystem.DoguInstallation{
-				Name:    postgresDoguName,
-				Version: version3214,
-				Status:  "installed",
-				Health:  ecosystem.AvailableHealthStatus,
+				Name:       postgresDoguName,
+				Version:    version3214,
+				ApiVersion: ecosystem.DoguApiVersionV2,
+				Status:     "installed",
+				Health:     ecosystem.AvailableHealthStatus,
 				UpgradeConfig: ecosystem.UpgradeConfig{
 					AllowNamespaceSwitch: true,
 				},
@@ -553,10 +647,11 @@ func Test_toDoguCRPatchBytes(t *testing.T) {
 		{
 			name: "test default minVolumeSize",
 			dogu: &ecosystem.DoguInstallation{
-				Name:    postgresDoguName,
-				Version: version3214,
-				Status:  "installed",
-				Health:  ecosystem.AvailableHealthStatus,
+				Name:       postgresDoguName,
+				Version:    version3214,
+				ApiVersion: ecosystem.DoguApiVersionV2,
+				Status:     "installed",
+				Health:     ecosystem.AvailableHealthStatus,
 				UpgradeConfig: ecosystem.UpgradeConfig{
 					AllowNamespaceSwitch: true,
 				},
@@ -638,48 +733,138 @@ func Test_getMinDataVolumeSize(t *testing.T) {
 }
 
 func Test_parseDoguCR_doguApiVersion(t *testing.T) {
-	t.Run("should detect v3 dogu", func(t *testing.T) {
+	t.Run("should parse v3 dogu completely", func(t *testing.T) {
+		pointInTime := metav1.NewTime(time.Date(2024, 9, 23, 10, 0, 0, 0, time.UTC))
 		cr := &v3beta1.Dogu{
 			ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
 			Spec: v3beta1.DoguSpec{
-				Name:           "postgresql",
-				DoguNamespace:  "official",
-				Version:        version3214.String(),
-				DoguApiVersion: v3beta1.DoguApiVersionV3,
+				Name:                "postgresql",
+				DoguNamespace:       "official",
+				Version:             "1.2.0+build.7",
+				DoguApiVersion:      v3beta1.DoguApiVersionV3,
+				Values:              apiextensionsv1.JSON{Raw: []byte(`{"replicas":2,"nested":{"key":"value"}}`)},
+				MappedValues:        map[string]string{"logLevel": "debug"},
+				PauseReconciliation: true,
+				UpgradeConfig:       v3beta1.UpgradeConfig{AllowNamespaceSwitch: true},
+				// fields of v2 dogus are not read for v3 dogus, even if they are invalid
+				Resources:        v3beta1.DoguResources{DataVolumeSize: "not a quantity", StorageClassName: &storageClassName},
+				AdditionalMounts: []v3beta1.DataMount{{SourceType: v3beta1.DataSourceConfigMap, Name: "cm", Volume: "data"}},
 			},
-			Status: v3beta1.DoguStatus{Conditions: healthyCondition(metav1.ConditionTrue)},
+			Status: v3beta1.DoguStatus{
+				Status:           "installed",
+				InstalledVersion: "1.1.0",
+				StartedAt:        pointInTime,
+				Conditions:       healthyCondition(metav1.ConditionTrue),
+			},
 		}
 
 		got, err := parseDoguCR(cr)
 
-		assert.NoError(t, err)
+		require.NoError(t, err)
 		assert.Equal(t, &ecosystem.DoguInstallation{
-			Name:   postgresDoguName,
-			IsV3:   true,
-			Health: ecosystem.AvailableHealthStatus,
+			Name:                postgresDoguName,
+			Version:             ecosystem.MustParseDoguVersion("1.2.0+build.7", ecosystem.DoguApiVersionV3),
+			Status:              "installed",
+			Health:              ecosystem.AvailableHealthStatus,
+			InstalledVersion:    ecosystem.MustParseDoguVersion("1.1.0", ecosystem.DoguApiVersionV3),
+			StartedAt:           pointInTime,
+			UpgradeConfig:       ecosystem.UpgradeConfig{AllowNamespaceSwitch: true},
+			PauseReconciliation: true,
+			PersistenceContext:  persistenceContext,
+			ApiVersion:          ecosystem.DoguApiVersionV3,
+			Values:              map[string]any{"replicas": float64(2), "nested": map[string]any{"key": "value"}},
+			MappedValues:        map[string]string{"logLevel": "debug"},
 		}, got)
-		assert.True(t, got.IsV3)
+		assert.True(t, got.IsV3())
 	})
 
-	t.Run("should parse v3 dogu with unparsable fields", func(t *testing.T) {
+	t.Run("should parse v3 dogu with dev version", func(t *testing.T) {
 		cr := &v3beta1.Dogu{
 			ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
 			Spec: v3beta1.DoguSpec{
 				Name:           "postgresql",
 				DoguNamespace:  "official",
-				Version:        "not a version",
+				Version:        "0.0.1-dev.20261214.3",
 				DoguApiVersion: v3beta1.DoguApiVersionV3,
-				Resources:      v3beta1.DoguResources{DataVolumeSize: "not a quantity"},
 			},
-			Status: v3beta1.DoguStatus{InstalledVersion: "also not a version"},
+			Status: v3beta1.DoguStatus{InstalledVersion: "0.0.1-dev.20261213.1"},
 		}
 
 		got, err := parseDoguCR(cr)
 
-		assert.NoError(t, err)
-		assert.True(t, got.IsV3)
-		assert.Equal(t, postgresDoguName, got.Name)
-		assert.Nil(t, got.MinVolumeSize)
+		require.NoError(t, err)
+		assert.Equal(t, "0.0.1-dev.20261214.3", got.Version.String())
+		assert.Equal(t, ecosystem.DoguApiVersionV3, got.Version.ApiVersion())
+		assert.Equal(t, "0.0.1-dev.20261213.1", got.InstalledVersion.String())
+	})
+
+	t.Run("should parse v3 dogu without values and installed version", func(t *testing.T) {
+		for _, raw := range []string{"", "null", "{}"} {
+			t.Run(fmt.Sprintf("values %q", raw), func(t *testing.T) {
+				cr := &v3beta1.Dogu{
+					ObjectMeta: metav1.ObjectMeta{Name: "postgresql", ResourceVersion: crResourceVersion},
+					Spec: v3beta1.DoguSpec{
+						Name:           "postgresql",
+						DoguNamespace:  "official",
+						Version:        "1.0.0",
+						DoguApiVersion: v3beta1.DoguApiVersionV3,
+						Values:         apiextensionsv1.JSON{Raw: []byte(raw)},
+					},
+				}
+
+				got, err := parseDoguCR(cr)
+
+				require.NoError(t, err)
+				assert.Nil(t, got.Values)
+				assert.Nil(t, got.MappedValues)
+				assert.Equal(t, ecosystem.DoguVersion{}, got.InstalledVersion)
+			})
+		}
+	})
+
+	t.Run("should fail for v3 dogu with invalid fields", func(t *testing.T) {
+		tests := []struct {
+			name    string
+			spec    v3beta1.DoguSpec
+			status  v3beta1.DoguStatus
+			wantErr string
+		}{
+			{
+				name:    "invalid version",
+				spec:    v3beta1.DoguSpec{Name: "postgresql", DoguNamespace: "official", Version: "not a version"},
+				wantErr: "could not parse v3 dogu version \"not a version\"",
+			},
+			{
+				name:    "invalid installed version",
+				spec:    v3beta1.DoguSpec{Name: "postgresql", DoguNamespace: "official", Version: "1.0.0"},
+				status:  v3beta1.DoguStatus{InstalledVersion: "also not a version"},
+				wantErr: "could not parse v3 dogu version \"also not a version\"",
+			},
+			{
+				name:    "invalid values",
+				spec:    v3beta1.DoguSpec{Name: "postgresql", DoguNamespace: "official", Version: "1.0.0", Values: apiextensionsv1.JSON{Raw: []byte(`[1,2]`)}},
+				wantErr: "cannot unmarshal",
+			},
+			{
+				name:    "missing dogu namespace",
+				spec:    v3beta1.DoguSpec{Name: "postgresql", Version: "1.0.0"},
+				wantErr: "cannot load dogu CR as it cannot be parsed correctly",
+			},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				tt.spec.DoguApiVersion = v3beta1.DoguApiVersionV3
+				cr := &v3beta1.Dogu{ObjectMeta: metav1.ObjectMeta{Name: "postgresql"}, Spec: tt.spec, Status: tt.status}
+
+				_, err := parseDoguCR(cr)
+
+				require.Error(t, err)
+				var internalErr *domainservice.InternalError
+				assert.ErrorAs(t, err, &internalErr)
+				assert.ErrorContains(t, err, "cannot load dogu CR as it cannot be parsed correctly")
+				assert.ErrorContains(t, err, tt.wantErr)
+			})
+		}
 	})
 
 	t.Run("should fail for v3 dogu without dogu namespace", func(t *testing.T) {
@@ -710,7 +895,8 @@ func Test_parseDoguCR_doguApiVersion(t *testing.T) {
 			got, err := parseDoguCR(cr)
 
 			assert.NoError(t, err)
-			assert.False(t, got.IsV3)
+			assert.False(t, got.IsV3())
+			assert.Equal(t, ecosystem.DoguApiVersionV2, got.ApiVersion)
 			assert.Equal(t, version3214, got.Version)
 			assert.Equal(t, &defaultVolSize, got.MinVolumeSize)
 		})
