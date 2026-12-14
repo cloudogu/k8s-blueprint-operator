@@ -66,6 +66,11 @@ func (dogu Dogu) validate() error {
 		}
 	}
 
+	// Only V3 dogus may use values and mappedValues, absent ones included.
+	if !dogu.IsV3() && (len(dogu.Values) > 0 || len(dogu.MappedValues) > 0) {
+		errorList = append(errorList, fmt.Errorf("values and mappedValues are only allowed for V3 dogus (dogu %q has doguApiVersion %s)", dogu.Name, ecosystem.DoguApiVersionV2))
+	}
+
 	err := errors.Join(errorList...)
 	if err != nil {
 		err = fmt.Errorf("dogu is invalid: %w", err)

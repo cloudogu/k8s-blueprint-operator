@@ -6,6 +6,7 @@ import (
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 var (
@@ -90,6 +91,63 @@ func Test_TargetDogu_validate_AdditionalMounts(t *testing.T) {
 		require.ErrorContains(t, err, "dogu is invalid: dogu additional mounts Subfolder must be a relative path : official/dogu1")
 	})
 
+}
+
+func Test_TargetDogu_validate_valuesOnlyAllowedForV3(t *testing.T) {
+	versionV3 := ecosystem.MustParseDoguVersion("1.2.3", ecosystem.DoguApiVersionV3)
+	volumeSize := resource.MustParse("2Gi")
+	storageClass := "fast"
+	mounts := []ecosystem.AdditionalMount{{SourceType: ecosystem.DataSourceConfigMap, Name: "html-config", Volume: "customhtml"}}
+
+	tests := []struct {
+		name    string
+		dogu    Dogu
+		wantErr string
+	}{
+		{
+			name:    "v2 with values",
+			dogu:    Dogu{Name: officialDogu1, Version: &version123, ApiVersion: ecosystem.DoguApiVersionV2, Values: map[string]any{"key": "value"}},
+			wantErr: `values and mappedValues are only allowed for V3 dogus (dogu "official/dogu1" has doguApiVersion v2)`,
+		},
+		{
+			name:    "v2 with mappedValues",
+			dogu:    Dogu{Name: officialDogu1, Version: &version123, ApiVersion: ecosystem.DoguApiVersionV2, MappedValues: map[string]string{"key": "value"}},
+			wantErr: `values and mappedValues are only allowed for V3 dogus (dogu "official/dogu1" has doguApiVersion v2)`,
+		},
+		{
+			name:    "absent v2 with values",
+			dogu:    Dogu{Name: officialDogu1, Absent: true, ApiVersion: ecosystem.DoguApiVersionV2, Values: map[string]any{"key": "value"}},
+			wantErr: `values and mappedValues are only allowed for V3 dogus`,
+		},
+		{
+			name: "V3 with values and mappedValues",
+			dogu: Dogu{Name: officialDogu1, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3,
+				Values: map[string]any{"key": "value"}, MappedValues: map[string]string{"key": "value"}},
+		},
+		{
+			name: "v2 with platformConfig",
+			dogu: Dogu{Name: officialDogu1, Version: &version123, ApiVersion: ecosystem.DoguApiVersionV2,
+				MinVolumeSize: &volumeSize, StorageClassName: &storageClass, AdditionalMounts: mounts},
+		},
+		{
+			name: "v2 with empty values",
+			dogu: Dogu{Name: officialDogu1, Version: &version123, ApiVersion: ecosystem.DoguApiVersionV2,
+				Values: map[string]any{}, MappedValues: map[string]string{}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.dogu.validate()
+
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			assert.ErrorContains(t, err, "dogu is invalid")
+			assert.ErrorContains(t, err, tt.wantErr)
+		})
+	}
 }
 
 func Test_valuesEqual(t *testing.T) {

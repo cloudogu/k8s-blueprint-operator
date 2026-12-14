@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
+	libconfig "github.com/cloudogu/k8s-registry-lib/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -102,4 +103,83 @@ func Test_validateDoguUniqueness(t *testing.T) {
 	assert.Contains(t, err.Error(), "there are duplicate dogus")
 	assert.Contains(t, err.Error(), "dogu1")
 	assert.Contains(t, err.Error(), "dogu2")
+}
+
+func Test_validateNoConfigForV3Dogus(t *testing.T) {
+	versionV3 := ecosystem.MustParseDoguVersion("1.2.3", ecosystem.DoguApiVersionV3)
+	value := libconfig.Value("value")
+	normalEntry := ConfigEntry{Key: "key", Value: &value}
+	sensitiveEntry := ConfigEntry{Key: "secret", Sensitive: true, SecretRef: &SensitiveValueRef{SecretName: "my-secret", SecretKey: "key"}}
+
+	t.Run("config for V3 dogu is invalid", func(t *testing.T) {
+		blueprint := Blueprint{
+			Dogus:  []Dogu{{Name: officialDogu1, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3}},
+			Config: Config{Dogus: DoguConfig{officialDogu1.SimpleName: {normalEntry}}},
+		}
+
+		err := blueprint.Validate()
+
+		require.Error(t, err)
+		assert.ErrorContains(t, err, "blueprint is invalid")
+		assert.ErrorContains(t, err, `config for dogu "dogu1" is not allowed as it is a V3 dogu; configure it via values or mappedValues`)
+	})
+
+	t.Run("sensitive config for V3 dogu is invalid", func(t *testing.T) {
+		blueprint := Blueprint{
+			Dogus:  []Dogu{{Name: officialDogu1, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3}},
+			Config: Config{Dogus: DoguConfig{officialDogu1.SimpleName: {sensitiveEntry}}},
+		}
+
+		err := blueprint.Validate()
+
+		require.Error(t, err)
+		assert.ErrorContains(t, err, `config for dogu "dogu1" is not allowed as it is a V3 dogu`)
+	})
+
+	t.Run("config for absent V3 dogu is invalid", func(t *testing.T) {
+		blueprint := Blueprint{
+			Dogus:  []Dogu{{Name: officialDogu1, Absent: true, ApiVersion: ecosystem.DoguApiVersionV3}},
+			Config: Config{Dogus: DoguConfig{officialDogu1.SimpleName: {normalEntry}}},
+		}
+
+		err := blueprint.Validate()
+
+		require.Error(t, err)
+		assert.ErrorContains(t, err, `config for dogu "dogu1" is not allowed as it is a V3 dogu`)
+	})
+
+	t.Run("config for v2 dogu and V3 dogu with values is ok", func(t *testing.T) {
+		blueprint := Blueprint{
+			Dogus: []Dogu{
+				{Name: officialDogu1, Version: &version3213, ApiVersion: ecosystem.DoguApiVersionV2},
+				{Name: officialDogu2, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3, Values: map[string]any{"key": "value"}},
+			},
+			Config: Config{Dogus: DoguConfig{officialDogu1.SimpleName: {normalEntry, sensitiveEntry}}},
+		}
+
+		err := blueprint.Validate()
+
+		require.NoError(t, err)
+	})
+
+	t.Run("all violations are reported together", func(t *testing.T) {
+		blueprint := Blueprint{
+			Dogus: []Dogu{
+				{Name: officialDogu1, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3},
+				{Name: officialDogu2, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3},
+				{Name: officialDogu3, Version: &version3213, ApiVersion: ecosystem.DoguApiVersionV2, MappedValues: map[string]string{"key": "value"}},
+			},
+			Config: Config{Dogus: DoguConfig{
+				officialDogu1.SimpleName: {normalEntry},
+				officialDogu2.SimpleName: {sensitiveEntry},
+			}},
+		}
+
+		err := blueprint.Validate()
+
+		require.Error(t, err)
+		assert.ErrorContains(t, err, `values and mappedValues are only allowed for V3 dogus (dogu "official/dogu3" has doguApiVersion v2)`)
+		assert.ErrorContains(t, err, `config for dogu "dogu1" is not allowed as it is a V3 dogu`)
+		assert.ErrorContains(t, err, `config for dogu "dogu2" is not allowed as it is a V3 dogu`)
+	})
 }

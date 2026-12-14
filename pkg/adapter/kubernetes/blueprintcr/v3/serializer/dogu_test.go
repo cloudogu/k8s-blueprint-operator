@@ -264,6 +264,49 @@ func TestConvertDogus(t *testing.T) {
 	}
 }
 
+func TestConvertDogus_platformConfigForV3Dogu(t *testing.T) {
+	v3 := ptr.To(bpv3.DoguApiVersionV3)
+	tests := []struct {
+		name           string
+		absent         bool
+		platformConfig *bpv3.PlatformConfig
+	}{
+		{name: "empty platformConfig", platformConfig: &bpv3.PlatformConfig{}},
+		{name: "reverseProxy", platformConfig: &bpv3.PlatformConfig{ReverseProxyConfig: &bpv3.ReverseProxyConfig{RewriteTarget: &rewriteTarget}}},
+		{name: "resource", platformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString}}},
+		{name: "absent dogu with platformConfig", absent: true, platformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{StorageClassName: &storageClassName}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dogus := []bpv3.Dogu{{
+				Name:           "official/postgres",
+				DoguApiVersion: v3,
+				Version:        ptr.To("1.0.0"),
+				Absent:         ptr.To(tt.absent),
+				PlatformConfig: tt.platformConfig,
+			}}
+
+			_, err := ConvertDogus(dogus)
+
+			require.Error(t, err)
+			assert.ErrorContains(t, err, "cannot convert blueprint dogus")
+			assert.ErrorContains(t, err, `platformConfig is not allowed for V3 dogu "official/postgres"; configure it via values or mappedValues`)
+		})
+	}
+
+	t.Run("platformConfig for v2 dogu is still allowed", func(t *testing.T) {
+		dogus := []bpv3.Dogu{{
+			Name:           "official/postgres",
+			Version:        ptr.To(version3211.String()),
+			PlatformConfig: &bpv3.PlatformConfig{ReverseProxyConfig: &bpv3.ReverseProxyConfig{RewriteTarget: &rewriteTarget}},
+		}}
+
+		_, err := ConvertDogus(dogus)
+
+		require.NoError(t, err)
+	})
+}
+
 func TestConvertMaskDogus(t *testing.T) {
 	type args struct {
 		dogus []bpv3.MaskDogu
