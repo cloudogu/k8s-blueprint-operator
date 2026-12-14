@@ -59,6 +59,10 @@ func (useCase *ValidateAdditionalMountsDomainUseCase) ValidateAdditionalMounts(c
 func filterDogusWithAdditionalMounts(dogus []domain.Dogu) []domain.Dogu {
 	var result []domain.Dogu
 	for _, dogu := range dogus {
+		// V3 dogus have no dogu.json with volumes in the remote dogu registry.
+		if dogu.IsV3() {
+			continue
+		}
 		if len(dogu.AdditionalMounts) > 0 {
 			result = append(result, dogu)
 		}

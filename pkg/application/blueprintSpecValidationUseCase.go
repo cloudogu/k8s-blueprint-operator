@@ -11,11 +11,11 @@ import (
 )
 
 type BlueprintSpecValidationUseCase struct {
-	repo                        blueprintSpecRepository
-	validateDependenciesUseCase validateDependenciesDomainUseCase
-	validateMountsUseCase       validateAdditionalMountsDomainUseCase
-	validateStorageClassUseCase validateDoguStorageClassDomainUseCase
-	validateV3DogusUseCase      validateV3DogusDomainUseCase
+	repo                          blueprintSpecRepository
+	validateDependenciesUseCase   validateDependenciesDomainUseCase
+	validateMountsUseCase         validateAdditionalMountsDomainUseCase
+	validateStorageClassUseCase   validateDoguStorageClassDomainUseCase
+	validateDoguApiVersionUseCase validateDoguApiVersionDomainUseCase
 }
 
 func NewBlueprintSpecValidationUseCase(
@@ -23,14 +23,14 @@ func NewBlueprintSpecValidationUseCase(
 	validateDependenciesUseCase validateDependenciesDomainUseCase,
 	validateMountsUseCase validateAdditionalMountsDomainUseCase,
 	validateStorageClassUseCase validateDoguStorageClassDomainUseCase,
-	validateV3DogusUseCase validateV3DogusDomainUseCase,
+	validateDoguApiVersionUseCase validateDoguApiVersionDomainUseCase,
 ) *BlueprintSpecValidationUseCase {
 	return &BlueprintSpecValidationUseCase{
-		repo:                        repo,
-		validateDependenciesUseCase: validateDependenciesUseCase,
-		validateMountsUseCase:       validateMountsUseCase,
-		validateStorageClassUseCase: validateStorageClassUseCase,
-		validateV3DogusUseCase:      validateV3DogusUseCase,
+		repo:                          repo,
+		validateDependenciesUseCase:   validateDependenciesUseCase,
+		validateMountsUseCase:         validateMountsUseCase,
+		validateStorageClassUseCase:   validateStorageClassUseCase,
+		validateDoguApiVersionUseCase: validateDoguApiVersionUseCase,
 	}
 }
 
@@ -68,7 +68,7 @@ func (useCase *BlueprintSpecValidationUseCase) ValidateBlueprintSpecDynamically(
 		useCase.validateDependenciesUseCase.ValidateDependenciesForAllDogus(ctx, blueprint.EffectiveBlueprint),
 		useCase.validateMountsUseCase.ValidateAdditionalMounts(ctx, blueprint.EffectiveBlueprint),
 		useCase.validateStorageClassUseCase.ValidateDoguStorageClass(ctx, blueprint.EffectiveBlueprint),
-		useCase.validateV3DogusUseCase.ValidateNoV3Dogus(ctx, blueprint.EffectiveBlueprint),
+		useCase.validateDoguApiVersionUseCase.ValidateDoguApiVersions(ctx, blueprint.EffectiveBlueprint),
 	)
 
 	if validationError != nil {

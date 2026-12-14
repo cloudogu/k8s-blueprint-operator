@@ -48,6 +48,29 @@ func TestValidateAdditionalMountsDomainUseCase_ValidateAdditionalMounts(t *testi
 		require.NoError(t, err)
 	})
 
+	t.Run("skip v3 dogus", func(t *testing.T) {
+		//given
+		registry := NewMockRemoteDoguRegistry(t)
+		useCase := NewValidateAdditionalMountsDomainUseCase(registry)
+		v3Version := ecosystem.MustParseDoguVersion("1.26.3", ecosystem.DoguApiVersionV3)
+		blueprint := domain.EffectiveBlueprint{
+			Dogus: []domain.Dogu{
+				{
+					Name:       k8sNginxStatic,
+					Version:    &v3Version,
+					ApiVersion: ecosystem.DoguApiVersionV3,
+					AdditionalMounts: []ecosystem.AdditionalMount{
+						{SourceType: ecosystem.DataSourceConfigMap, Name: "myConfigMap", Volume: "customhtml"},
+					},
+				},
+			},
+		}
+		//when
+		err := useCase.ValidateAdditionalMounts(ctx, blueprint)
+		//then
+		require.NoError(t, err)
+	})
+
 	t.Run("error loading dogu spec", func(t *testing.T) {
 		//given
 		registry := NewMockRemoteDoguRegistry(t)
