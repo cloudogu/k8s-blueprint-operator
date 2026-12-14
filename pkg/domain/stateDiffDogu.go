@@ -186,8 +186,12 @@ func getNeededDoguActions(expected DoguDiffState, actual DoguDiffState) []Action
 }
 
 func getActionsForPresentDoguDiffs(expected DoguDiffState, actual DoguDiffState) []Action {
-	if expected.IsV3() != actual.IsV3() {
-		// A switch of the dogu api version is not supported. The dynamic validation rejects such blueprints
+	if expected.IsV3() && !actual.IsV3() {
+		return getActionsForV2ToV3Migration(expected, actual)
+	}
+
+	if !expected.IsV3() && actual.IsV3() {
+		// A switch from v3 back to v2 is not supported. The dynamic validation rejects such blueprints
 		// before the state diff is determined. We create no actions here to never patch a dogu CR with the wrong api.
 		return nil
 	}
@@ -221,6 +225,17 @@ func getActionsForPresentV3DoguDiffs(expected DoguDiffState, actual DoguDiffStat
 	}
 
 	return neededActions
+}
+
+// getActionsForV2ToV3Migration determines the actions to migrate an installed v2 dogu to v3.
+// The dogu-operator does the migration itself as soon as the dogu CR is switched to v3.
+// It is always an upgrade, as v2 versions and chart versions cannot be compared.
+// Values are not compared, as a v2 dogu has none and the upgrade sets them anyway.
+func getActionsForV2ToV3Migration(expected DoguDiffState, actual DoguDiffState) []Action {
+	var neededActions []Action
+	neededActions = appendActionForNamespace(neededActions, expected.Namespace, actual.Namespace)
+
+	return append(neededActions, ActionUpgrade)
 }
 
 func appendActionForNamespace(actions []Action, expectedNamespace cescommons.Namespace, actualNamespace cescommons.Namespace) []Action {

@@ -213,6 +213,53 @@ func TestDoguInstallationUseCase_applyDoguState(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("action upgrade migrates v2 dogu to v3", func(t *testing.T) {
+		chartVersion := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
+
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().
+			Update(testCtx, &ecosystem.DoguInstallation{
+				Name:                postgresqlQualifiedName,
+				Version:             chartVersion,
+				InstalledVersion:    version3211,
+				ApiVersion:          ecosystem.DoguApiVersionV3,
+				PauseReconciliation: false,
+				Values:              map[string]any{"replicas": float64(2)},
+				MappedValues:        map[string]string{"logLevel": "debug"},
+			}).
+			Return(nil).
+			Once()
+
+		sut := NewDoguInstallationUseCase(nil, doguRepoMock, nil, nil, nil)
+
+		// when
+		err := sut.applyDoguState(
+			testCtx,
+			domain.DoguDiff{
+				DoguName: "postgresql",
+				Expected: domain.DoguDiffState{
+					Namespace:    "official",
+					Version:      &chartVersion,
+					ApiVersion:   ecosystem.DoguApiVersionV3,
+					Values:       map[string]any{"replicas": float64(2)},
+					MappedValues: map[string]string{"logLevel": "debug"},
+				},
+				NeededActions: []domain.Action{domain.ActionUpgrade},
+			},
+			&ecosystem.DoguInstallation{
+				Name:                postgresqlQualifiedName,
+				Version:             version3211,
+				InstalledVersion:    version3211,
+				ApiVersion:          ecosystem.DoguApiVersionV2,
+				PauseReconciliation: true,
+			},
+			domain.BlueprintConfiguration{},
+		)
+
+		// then
+		require.NoError(t, err)
+	})
+
 	t.Run("action uninstall v3 dogu", func(t *testing.T) {
 		doguRepoMock := newMockDoguInstallationRepository(t)
 		doguRepoMock.EXPECT().

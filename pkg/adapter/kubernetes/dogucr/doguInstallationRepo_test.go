@@ -501,6 +501,7 @@ func Test_doguInstallationRepo_Update(t *testing.T) {
 		repo := &doguInstallationRepo{doguClient: doguClientMock}
 
 		expectedDoguPatch := `[` +
+			`{"op":"add","path":"/spec/doguApiVersion","value":"v3"},` +
 			`{"op":"add","path":"/spec/version","value":"1.0.0+build.1"},` +
 			`{"op":"add","path":"/spec/values","value":{"nested":{"key":"value"},"replicas":2}},` +
 			`{"op":"add","path":"/spec/mappedValues","value":{"logLevel":"debug"}},` +
@@ -531,6 +532,7 @@ func Test_doguInstallationRepo_Update(t *testing.T) {
 		repo := &doguInstallationRepo{doguClient: doguClientMock}
 
 		expectedDoguPatch := `[` +
+			`{"op":"add","path":"/spec/doguApiVersion","value":"v3"},` +
 			`{"op":"add","path":"/spec/version","value":"1.0.0+build.1"},` +
 			`{"op":"add","path":"/spec/values","value":{}},` +
 			`{"op":"add","path":"/spec/mappedValues","value":{}},` +

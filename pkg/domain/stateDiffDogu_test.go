@@ -740,6 +740,16 @@ func Test_determineDoguDiff_v3(t *testing.T) {
 	doguWithResources.MinVolumeSize = &volumeSize
 	doguWithResources.AdditionalMounts = []ecosystem.AdditionalMount{{SourceType: ecosystem.DataSourceConfigMap, Name: "cm", Volume: "data"}}
 
+	premiumDogu := blueprintDogu("1.0.0", nil, nil)
+	premiumDogu.Name = premiumNexus
+
+	installedV2Dogu := &ecosystem.DoguInstallation{
+		Name:             officialNexus,
+		Version:          version3211,
+		InstalledVersion: version3211,
+		ApiVersion:       ecosystem.DoguApiVersionV2,
+	}
+
 	tests := []struct {
 		name      string
 		blueprint *Dogu
@@ -801,10 +811,22 @@ func Test_determineDoguDiff_v3(t *testing.T) {
 			want:      []Action{ActionUninstall},
 		},
 		{
-			name:      "switch of the dogu api version is ignored",
+			name:      "switch from v3 to v2 is ignored",
 			blueprint: &Dogu{Name: officialNexus, Version: &version3212, ApiVersion: ecosystem.DoguApiVersionV2},
 			installed: installedDogu("1.0.0", nil, nil),
 			want:      nil,
+		},
+		{
+			name:      "migration from v2 to v3 is an upgrade regardless of the version",
+			blueprint: blueprintDogu("0.1.0", map[string]any{"replicas": float64(2)}, nil),
+			installed: installedV2Dogu,
+			want:      []Action{ActionUpgrade},
+		},
+		{
+			name:      "migration from v2 to v3 with namespace switch",
+			blueprint: premiumDogu,
+			installed: installedV2Dogu,
+			want:      []Action{ActionSwitchDoguNamespace, ActionUpgrade},
 		},
 	}
 	for _, tt := range tests {

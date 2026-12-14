@@ -353,3 +353,29 @@ func TestDoguInstallation_UpdateValues(t *testing.T) {
 	assert.Nil(t, dogu.Values)
 	assert.Nil(t, dogu.MappedValues)
 }
+
+func TestDoguInstallation_MigrateToV3(t *testing.T) {
+	volumeSize := resource.MustParse("2Gi")
+	chartVersion := MustParseDoguVersion("1.0.0", DoguApiVersionV3)
+	dogu := &DoguInstallation{
+		Name:             postgresqlQualifiedName,
+		Version:          version1231,
+		InstalledVersion: version1231,
+		ApiVersion:       DoguApiVersionV2,
+		UpgradeConfig:    UpgradeConfig{AllowNamespaceSwitch: true},
+		MinVolumeSize:    &volumeSize,
+	}
+
+	dogu.MigrateToV3(&chartVersion, map[string]any{"replicas": float64(2)}, map[string]string{"logLevel": "debug"})
+
+	assert.Equal(t, &DoguInstallation{
+		Name:             postgresqlQualifiedName,
+		Version:          chartVersion,
+		InstalledVersion: version1231,
+		ApiVersion:       DoguApiVersionV3,
+		UpgradeConfig:    UpgradeConfig{AllowNamespaceSwitch: false},
+		MinVolumeSize:    &volumeSize,
+		Values:           map[string]any{"replicas": float64(2)},
+		MappedValues:     map[string]string{"logLevel": "debug"},
+	}, dogu)
+}

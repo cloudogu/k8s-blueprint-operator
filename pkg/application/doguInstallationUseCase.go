@@ -152,6 +152,11 @@ func (useCase *DoguInstallationUseCase) applyDoguState(
 			logger.Info("uninstall dogu")
 			return useCase.doguRepo.Delete(ctx, doguInstallation.Name.SimpleName)
 		case domain.ActionUpgrade:
+			if doguDiff.Expected.IsV3() && !doguInstallation.IsV3() {
+				logger.Info("migrate dogu from v2 to v3")
+				doguInstallation.MigrateToV3(doguDiff.Expected.Version, doguDiff.Expected.Values, doguDiff.Expected.MappedValues)
+				continue
+			}
 			doguInstallation.Upgrade(doguDiff.Expected.Version)
 			continue
 		case domain.ActionDowngrade:

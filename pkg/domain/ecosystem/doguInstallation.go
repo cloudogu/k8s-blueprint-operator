@@ -162,6 +162,15 @@ func (dogu *DoguInstallation) Upgrade(newVersion *DoguVersion) {
 	dogu.UpgradeConfig.AllowNamespaceSwitch = false
 }
 
+// MigrateToV3 switches an installed v2 dogu to a v3 dogu with the given chart version and values.
+// The dogu-operator migrates the dogu as soon as its CR is switched to v3.
+// The resource config and additional mounts are kept, as they are ignored for v3 dogus.
+func (dogu *DoguInstallation) MigrateToV3(chartVersion *DoguVersion, values map[string]any, mappedValues map[string]string) {
+	dogu.ApiVersion = DoguApiVersionV3
+	dogu.Upgrade(chartVersion)
+	dogu.UpdateValues(values, mappedValues)
+}
+
 func (dogu *DoguInstallation) SwitchNamespace(newNamespace cescommons.Namespace, isNamespaceSwitchAllowed bool) error {
 	if !isNamespaceSwitchAllowed {
 		return fmt.Errorf("not allowed to switch dogu namespace from %q to %q", dogu.Name.Namespace, newNamespace)
