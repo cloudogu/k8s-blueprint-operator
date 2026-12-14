@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
 	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
@@ -53,11 +52,11 @@ func parseV3DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 
 func parseV2DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 	// parse dogu fields
-	version, versionErr := core.ParseVersion(cr.Spec.Version)
-	var installedVersion core.Version
+	version, versionErr := ecosystem.ParseDoguVersion(cr.Spec.Version, ecosystem.DoguApiVersionV2)
+	var installedVersion ecosystem.DoguVersion
 	var installedVersionErr error
 	if cr.Status.InstalledVersion != "" {
-		installedVersion, installedVersionErr = core.ParseVersion(cr.Status.InstalledVersion)
+		installedVersion, installedVersionErr = ecosystem.ParseDoguVersion(cr.Status.InstalledVersion, ecosystem.DoguApiVersionV2)
 	}
 	doguName, nameErr := cr.GetQualifiedName()
 
@@ -147,7 +146,7 @@ func toDoguCR(dogu *ecosystem.DoguInstallation) *v3beta1.Dogu {
 		Spec: v3beta1.DoguSpec{
 			Name:          string(dogu.Name.SimpleName),
 			DoguNamespace: string(dogu.Name.Namespace),
-			Version:       dogu.Version.Raw,
+			Version:       dogu.Version.String(),
 			// dogus installed via blueprint are always v2 dogus for now
 			DoguApiVersion: v3beta1.DoguApiVersionV2,
 			Resources: v3beta1.DoguResources{
@@ -222,7 +221,7 @@ func toDoguCRPatch(dogu *ecosystem.DoguInstallation) *doguCRPatch {
 		Spec: doguSpecPatch{
 			Name:          string(dogu.Name.SimpleName),
 			DoguNamespace: string(dogu.Name.Namespace),
-			Version:       dogu.Version.Raw,
+			Version:       dogu.Version.String(),
 			Resources: doguResourcesPatch{
 				// replace the deprecated value from the dogu CR with an empty string and also set the new one
 				// the dogu-operator has a default of 2Gi if this field is 0 or not set

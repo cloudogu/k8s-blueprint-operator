@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"golang.org/x/exp/maps"
 )
@@ -33,8 +32,8 @@ type DoguDiff struct {
 // DoguDiffState contains all fields to make a diff for dogus in respect to another DoguDiffState.
 type DoguDiffState struct {
 	Namespace        cescommons.Namespace
-	Version          *core.Version
-	InstalledVersion *core.Version
+	Version          *ecosystem.DoguVersion
+	InstalledVersion *ecosystem.DoguVersion
 	Absent           bool
 	MinVolumeSize    *ecosystem.VolumeSize
 	StorageClassName *string

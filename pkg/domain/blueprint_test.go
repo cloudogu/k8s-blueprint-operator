@@ -3,13 +3,12 @@ package domain
 import (
 	"testing"
 
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-var version3_2_1_4, _ = core.ParseVersion("3.2.1-4")
+var version3_2_1_4 = ecosystem.MustParseDoguVersion("3.2.1-4", ecosystem.DoguApiVersionV2)
 
 func Test_validate_ok(t *testing.T) {
 	dogus := []Dogu{

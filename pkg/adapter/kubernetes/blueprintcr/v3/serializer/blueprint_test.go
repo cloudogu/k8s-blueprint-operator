@@ -9,18 +9,18 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"k8s.io/utils/ptr"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 
 	crd "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
 )
 
 var (
-	version3211, _ = core.ParseVersion("3.2.1-1")
-	version3212, _ = core.ParseVersion("3.2.1-2")
-	version1233, _ = core.ParseVersion("1.2.3-3")
+	version3211 = ecosystem.MustParseDoguVersion("3.2.1-1", ecosystem.DoguApiVersionV2)
+	version3212 = ecosystem.MustParseDoguVersion("3.2.1-2", ecosystem.DoguApiVersionV2)
+	version1233 = ecosystem.MustParseDoguVersion("1.2.3-3", ecosystem.DoguApiVersionV2)
 )
 
 var (
@@ -43,8 +43,8 @@ func TestConvertToBlueprintDTO(t *testing.T) {
 
 		//then
 		convertedDogus := []crd.Dogu{
-			{Name: "official/dogu1", Version: &version3211.Raw, Absent: &trueVar},
-			{Name: "premium/dogu3", Version: &version3212.Raw, Absent: &falseVar},
+			{Name: "official/dogu1", Version: ptr.To(version3211.String()), Absent: &trueVar},
+			{Name: "premium/dogu3", Version: ptr.To(version3212.String()), Absent: &falseVar},
 		}
 		expectedManifest := crd.BlueprintManifest{
 			Dogus: convertedDogus,
@@ -132,13 +132,13 @@ func TestConvertToEffectiveBlueprintDomain(t *testing.T) {
 		//given
 		subfolder := "subfolder"
 		convertedDogus := []crd.Dogu{
-			{Name: "official/dogu1", Version: &version3211.Raw, Absent: &trueVar},
+			{Name: "official/dogu1", Version: ptr.To(version3211.String()), Absent: &trueVar},
 			{Name: "official/dogu2", Absent: &trueVar},
-			{Name: "premium/dogu3", Version: &version3212.Raw, Absent: &falseVar},
-			{Name: "premium/dogu4", Version: &version1233.Raw, Absent: &falseVar},
+			{Name: "premium/dogu3", Version: ptr.To(version3212.String()), Absent: &falseVar},
+			{Name: "premium/dogu4", Version: ptr.To(version1233.String()), Absent: &falseVar},
 			{
 				Name:    "premium/dogu5",
-				Version: &version1233.Raw,
+				Version: ptr.To(version1233.String()),
 				Absent:  &falseVar,
 				PlatformConfig: &crd.PlatformConfig{
 					ResourceConfig:     nil,
@@ -251,7 +251,7 @@ func TestConvertToEffectiveBlueprintDomain(t *testing.T) {
 		//given
 		dto := crd.BlueprintManifest{
 			Dogus: []crd.Dogu{
-				{Name: "dogu1", Version: &version3211.Raw}, // name contains no "/"
+				{Name: "dogu1", Version: ptr.To(version3211.String())}, // name contains no "/"
 			},
 		}
 
@@ -295,7 +295,7 @@ func TestConvertToBlueprintDomain(t *testing.T) {
 			Dogus: []crd.Dogu{
 				{
 					Name:    "official/redmine",
-					Version: &version1233.Raw,
+					Version: ptr.To(version1233.String()),
 				},
 			},
 		}
@@ -341,7 +341,7 @@ func TestConvertToBlueprintMaskDomain(t *testing.T) {
 				Dogus: []crd.MaskDogu{
 					{
 						Name:    "official/ldap",
-						Version: &version1233.Raw,
+						Version: ptr.To(version1233.String()),
 					},
 				},
 			}},
@@ -352,7 +352,7 @@ func TestConvertToBlueprintMaskDomain(t *testing.T) {
 							Namespace:  "official",
 							SimpleName: "ldap",
 						},
-						Version: version1233,
+						Version: &version1233,
 					},
 				},
 			},
@@ -364,7 +364,7 @@ func TestConvertToBlueprintMaskDomain(t *testing.T) {
 				Dogus: []crd.MaskDogu{
 					{
 						Name:    "invalid name",
-						Version: &version1233.Raw,
+						Version: ptr.To(version1233.String()),
 					},
 				},
 			}},

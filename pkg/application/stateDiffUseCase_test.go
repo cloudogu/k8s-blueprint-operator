@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/common"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
@@ -943,13 +942,13 @@ func TestStateDiffUseCase_DetermineStateDiff(t *testing.T) {
 	})
 }
 
-func mustParseVersion(t *testing.T, raw string) core.Version {
-	version, err := core.ParseVersion(raw)
+func mustParseVersion(t *testing.T, raw string) ecosystem.DoguVersion {
+	version, err := ecosystem.ParseDoguVersion(raw, ecosystem.DoguApiVersionV2)
 	assert.NoError(t, err)
 	return version
 }
 
-func mustParseVersionToPtr(t *testing.T, raw string) *core.Version {
+func mustParseVersionToPtr(t *testing.T, raw string) *ecosystem.DoguVersion {
 	version := mustParseVersion(t, raw)
 	return &version
 }

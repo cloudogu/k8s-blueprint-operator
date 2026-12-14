@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
+	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -141,7 +141,7 @@ func TestBlueprintSpecUseCase_ValidateBlueprintSpecDynamically_invalid(t *testin
 	v3DogusUseCase := newMockValidateV3DogusDomainUseCase(t)
 	useCase := NewBlueprintSpecValidationUseCase(repoMock, dependencyUseCase, mountsUseCase, storageClassUseCase, v3DogusUseCase)
 
-	version, _ := core.ParseVersion("1.0.0-1")
+	version := ecosystem.MustParseDoguVersion("1.0.0-1", ecosystem.DoguApiVersionV2)
 	blueprint := &domain.BlueprintSpec{
 		Id: "testBlueprint1",
 		EffectiveBlueprint: domain.EffectiveBlueprint{Dogus: []domain.Dogu{{

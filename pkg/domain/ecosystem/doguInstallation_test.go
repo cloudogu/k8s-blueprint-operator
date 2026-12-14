@@ -5,7 +5,6 @@ import (
 	"time"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -13,9 +12,9 @@ import (
 )
 
 var (
-	version1231, _ = core.ParseVersion("1.2.3-1")
-	version1232, _ = core.ParseVersion("1.2.3-2")
-	subfolder      = "different_subfolder"
+	version1231 = MustParseDoguVersion("1.2.3-1", DoguApiVersionV2)
+	version1232 = MustParseDoguVersion("1.2.3-2", DoguApiVersionV2)
+	subfolder   = "different_subfolder"
 )
 
 func TestInstallDogu(t *testing.T) {
@@ -137,8 +136,8 @@ func TestDoguInstallation_UpdateMinVolumeSize(t *testing.T) {
 
 func TestDoguInstallation_IsVersionUpToDate(t *testing.T) {
 	type fields struct {
-		Version          core.Version
-		InstalledVersion core.Version
+		Version          DoguVersion
+		InstalledVersion DoguVersion
 	}
 	tests := []struct {
 		name   string
@@ -165,7 +164,7 @@ func TestDoguInstallation_IsVersionUpToDate(t *testing.T) {
 			name: "Installed version empty is not up to date",
 			fields: fields{
 				Version:          version1232,
-				InstalledVersion: core.Version{},
+				InstalledVersion: DoguVersion{},
 			},
 			want: false,
 		},

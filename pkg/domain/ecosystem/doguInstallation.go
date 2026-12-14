@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -13,13 +12,13 @@ type DoguInstallation struct {
 	// Name identifies the dogu by simple dogu name and namespace.
 	Name cescommons.QualifiedName
 	// Version is the desired version of the dogu
-	Version core.Version
+	Version DoguVersion
 	// Status is the installation status of the dogu in the ecosystem
 	Status string
 	// Health is the current health status of the dogu in the ecosystem
 	Health HealthStatus
 	// InstalledVersion is the current version of the dogu
-	InstalledVersion core.Version
+	InstalledVersion DoguVersion
 	// StartedAt contains the time of the last restart of the dogu.
 	StartedAt metav1.Time
 	// UpgradeConfig contains configuration for dogu upgrades
@@ -89,12 +88,12 @@ type AdditionalMount struct {
 // InstallDogu is a factory for new DoguInstallation's.
 func InstallDogu(
 	name cescommons.QualifiedName,
-	version *core.Version,
+	version *DoguVersion,
 	minVolumeSize *VolumeSize,
 	storageClassName *string,
 	additionalMounts []AdditionalMount) *DoguInstallation {
 
-	doguVersion := core.Version{}
+	doguVersion := DoguVersion{}
 	if version != nil {
 		doguVersion = *version
 	}
@@ -123,8 +122,8 @@ func (dogu *DoguInstallation) IsConfigUpToDate(globalConfigUpdateTime *metav1.Ti
 		!dogu.StartedAt.Before(sensitiveDoguConfigUpdateTime)
 }
 
-func (dogu *DoguInstallation) Upgrade(newVersion *core.Version) {
-	dogu.Version = core.Version{}
+func (dogu *DoguInstallation) Upgrade(newVersion *DoguVersion) {
+	dogu.Version = DoguVersion{}
 	if newVersion != nil {
 		dogu.Version = *newVersion
 	}

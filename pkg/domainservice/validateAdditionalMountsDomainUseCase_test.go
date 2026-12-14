@@ -70,7 +70,7 @@ func TestValidateAdditionalMountsDomainUseCase_ValidateAdditionalMounts(t *testi
 		}
 
 		dogusToLoad := []dogu.QualifiedVersion{
-			{Name: k8sNginxStatic, Version: version1_26_3_2},
+			{Name: k8sNginxStatic, Version: mustCoreVersion(version1_26_3_2)},
 		}
 		registry.EXPECT().GetDogus(ctx, dogusToLoad).Return(nil, assert.AnError)
 
@@ -103,7 +103,7 @@ func TestValidateAdditionalMountsDomainUseCase_ValidateAdditionalMounts(t *testi
 		}
 
 		dogusToLoad := []dogu.QualifiedVersion{
-			{Name: k8sNginxStatic, Version: version1_26_3_2},
+			{Name: k8sNginxStatic, Version: mustCoreVersion(version1_26_3_2)},
 		}
 		doguSpecsToReturn := map[dogu.QualifiedName]*core.Dogu{
 			k8sNginxStatic: doguSpecK8sNginxStatic,
@@ -139,7 +139,7 @@ func TestValidateAdditionalMountsDomainUseCase_ValidateAdditionalMounts(t *testi
 		}
 
 		dogusToLoad := []dogu.QualifiedVersion{
-			{Name: k8sNginxStatic, Version: version1_26_3_2},
+			{Name: k8sNginxStatic, Version: mustCoreVersion(version1_26_3_2)},
 		}
 		doguSpecsToReturn := map[dogu.QualifiedName]*core.Dogu{
 			k8sNginxStatic: doguSpecK8sNginxStatic,
@@ -176,7 +176,7 @@ func TestValidateAdditionalMountsDomainUseCase_ValidateAdditionalMounts(t *testi
 		}
 
 		dogusToLoad := []dogu.QualifiedVersion{
-			{Name: k8sNginxStatic, Version: version1_26_3_2},
+			{Name: k8sNginxStatic, Version: mustCoreVersion(version1_26_3_2)},
 		}
 		doguSpecsToReturn := map[dogu.QualifiedName]*core.Dogu{
 			k8sNginxStatic: doguSpecK8sNginxStatic,

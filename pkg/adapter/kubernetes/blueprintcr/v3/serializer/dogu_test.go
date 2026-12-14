@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"k8s.io/apimachinery/pkg/api/resource"
+	"k8s.io/utils/ptr"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 
@@ -55,7 +56,7 @@ func TestConvertDogus(t *testing.T) {
 		},
 		{
 			name:    "normal dogu",
-			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: &version3211.Raw, Absent: &falseVar}}},
+			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: ptr.To(version3211.String()), Absent: &falseVar}}},
 			want:    []domain.Dogu{{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "postgres"}, Version: &version3211, Absent: false}},
 			wantErr: assert.NoError,
 		},
@@ -67,37 +68,37 @@ func TestConvertDogus(t *testing.T) {
 		},
 		{
 			name:    "dogu with max proxy body size",
-			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: &version3211.Raw, Absent: &falseVar, PlatformConfig: &bpv3.PlatformConfig{}}}},
+			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: ptr.To(version3211.String()), Absent: &falseVar, PlatformConfig: &bpv3.PlatformConfig{}}}},
 			want:    []domain.Dogu{{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "postgres"}, Version: &version3211, Absent: false}},
 			wantErr: assert.NoError,
 		},
 		{
 			name:    "dogu with proxy rewrite target",
-			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: &version3211.Raw, Absent: &falseVar, PlatformConfig: &bpv3.PlatformConfig{}}}},
+			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: ptr.To(version3211.String()), Absent: &falseVar, PlatformConfig: &bpv3.PlatformConfig{}}}},
 			want:    []domain.Dogu{{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "postgres"}, Version: &version3211, Absent: false}},
 			wantErr: assert.NoError,
 		},
 		{
 			name:    "dogu with proxy additional config",
-			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: &version3211.Raw, Absent: &falseVar, PlatformConfig: &bpv3.PlatformConfig{}}}},
+			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: ptr.To(version3211.String()), Absent: &falseVar, PlatformConfig: &bpv3.PlatformConfig{}}}},
 			want:    []domain.Dogu{{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "postgres"}, Version: &version3211, Absent: false}},
 			wantErr: assert.NoError,
 		},
 		{
 			name:    "dogu with min volume size",
-			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: &version3211.Raw, PlatformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString, StorageClassName: &storageClassName}}}}},
+			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: ptr.To(version3211.String()), PlatformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString, StorageClassName: &storageClassName}}}}},
 			want:    []domain.Dogu{{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "postgres"}, Version: &version3211, Absent: false, MinVolumeSize: &volumeSize, StorageClassName: &storageClassName}},
 			wantErr: assert.NoError,
 		},
 		{
 			name:    "dogu with invalid volume size",
-			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: &version3211.Raw, PlatformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &wrongVolumeSize}}}}},
+			args:    args{dogus: []bpv3.Dogu{{Name: "official/postgres", Version: ptr.To(version3211.String()), PlatformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &wrongVolumeSize}}}}},
 			want:    nil,
 			wantErr: assert.Error,
 		},
 		{
 			name:    "no namespace",
-			args:    args{dogus: []bpv3.Dogu{{Name: "postgres", Version: &version3211.Raw}}},
+			args:    args{dogus: []bpv3.Dogu{{Name: "postgres", Version: ptr.To(version3211.String())}}},
 			want:    nil,
 			wantErr: assert.Error,
 		},
@@ -111,7 +112,7 @@ func TestConvertDogus(t *testing.T) {
 			name: "should convert additionalMounts",
 			args: args{dogus: []bpv3.Dogu{{
 				Name:    "official/postgres",
-				Version: &version3211.Raw,
+				Version: ptr.To(version3211.String()),
 				PlatformConfig: &bpv3.PlatformConfig{
 					AdditionalMountsConfig: []bpv3.AdditionalMount{
 						{
@@ -153,7 +154,7 @@ func TestConvertDogus(t *testing.T) {
 			name: "should return nil slice if dogu contains an nil slice",
 			args: args{dogus: []bpv3.Dogu{{
 				Name:    "official/postgres",
-				Version: &version3211.Raw,
+				Version: ptr.To(version3211.String()),
 				PlatformConfig: &bpv3.PlatformConfig{
 					AdditionalMountsConfig: nil,
 				},
@@ -202,8 +203,8 @@ func TestConvertMaskDogus(t *testing.T) {
 		},
 		{
 			name:    "normal dogu",
-			args:    args{dogus: []bpv3.MaskDogu{{Name: "official/postgres", Version: &version3211.Raw, Absent: &falseVar}}},
-			want:    []domain.MaskDogu{{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "postgres"}, Version: version3211, Absent: false}},
+			args:    args{dogus: []bpv3.MaskDogu{{Name: "official/postgres", Version: ptr.To(version3211.String()), Absent: &falseVar}}},
+			want:    []domain.MaskDogu{{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "postgres"}, Version: &version3211, Absent: false}},
 			wantErr: assert.NoError,
 		},
 		{
@@ -214,7 +215,7 @@ func TestConvertMaskDogus(t *testing.T) {
 		},
 		{
 			name:    "no namespace",
-			args:    args{dogus: []bpv3.MaskDogu{{Name: "postgres", Version: &version3211.Raw}}},
+			args:    args{dogus: []bpv3.MaskDogu{{Name: "postgres", Version: ptr.To(version3211.String())}}},
 			want:    nil,
 			wantErr: assert.Error,
 		},
@@ -264,7 +265,7 @@ func TestConvertToDoguDTOs(t *testing.T) {
 				MinVolumeSize:    &volumeSize,
 				StorageClassName: &storageClassName,
 			}}},
-			want: []bpv3.Dogu{{Name: "official/postgres", Version: &version3211.Raw, Absent: &falseVar, PlatformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString, StorageClassName: &storageClassName}}}},
+			want: []bpv3.Dogu{{Name: "official/postgres", Version: ptr.To(version3211.String()), Absent: &falseVar, PlatformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString, StorageClassName: &storageClassName}}}},
 		},
 		{
 			name: "additionalMountsConfig",
@@ -291,7 +292,7 @@ func TestConvertToDoguDTOs(t *testing.T) {
 			}}},
 			want: []bpv3.Dogu{{
 				Name:    "official/postgres",
-				Version: &version3211.Raw,
+				Version: ptr.To(version3211.String()),
 				Absent:  &falseVar,
 				PlatformConfig: &bpv3.PlatformConfig{
 					ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString, StorageClassName: &storageClassName},
@@ -323,7 +324,7 @@ func TestConvertToDoguDTOs(t *testing.T) {
 			}}},
 			want: []bpv3.Dogu{{
 				Name:    "official/postgres",
-				Version: &version3211.Raw,
+				Version: ptr.To(version3211.String()),
 				Absent:  &falseVar,
 				PlatformConfig: &bpv3.PlatformConfig{
 					ResourceConfig:         &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString, StorageClassName: &storageClassName},

@@ -42,13 +42,9 @@ func (useCase *ValidateDependenciesDomainUseCase) ValidateDependenciesForAllDogu
 	logger := log.FromContext(ctx).WithName("ValidateDependenciesDomainUseCase.ValidateDependenciesForAllDogus")
 	wantedDogus := effectiveBlueprint.GetWantedDogus()
 	dogusToLoad := util.Map(wantedDogus, func(dogu domain.Dogu) cescommons.QualifiedVersion {
-		doguVersion := core.Version{}
-		if dogu.Version != nil {
-			doguVersion = *dogu.Version
-		}
 		return cescommons.QualifiedVersion{
 			Name:    dogu.Name,
-			Version: doguVersion,
+			Version: coreVersionOf(dogu),
 		}
 	})
 	logger.V(2).Info("load dogu specifications...", "wantedDogus", wantedDogus)
@@ -66,7 +62,7 @@ func (useCase *ValidateDependenciesDomainUseCase) ValidateDependenciesForAllDogu
 	var errorList []error
 	for _, wantedDogu := range wantedDogus {
 		dependencyDoguSpec := doguSpecsOfWantedDogus[wantedDogu.Name]
-		logger.V(2).Info(fmt.Sprintf("check dependencies of %q in version %q", wantedDogu.Name, wantedDogu.Version.Raw))
+		logger.V(2).Info(fmt.Sprintf("check dependencies of %q in version %q", wantedDogu.Name, wantedDogu.Version))
 		err = useCase.checkDoguDependencies(ctx, wantedDogus, doguSpecsOfWantedDogus, dependencyDoguSpec.Dependencies)
 		if err != nil {
 			errorList = append(errorList, fmt.Errorf("dependencies for dogu '%s' are not satisfied in blueprint: %w", wantedDogu.Name, err))
@@ -156,16 +152,12 @@ func checkDependencyVersion(doguInBlueprint domain.Dogu, expectedVersion string)
 	if err != nil {
 		return fmt.Errorf("failed to parse version comparator of version %s for dogu dependency %s: %w", expectedVersion, doguInBlueprint.Name, err)
 	}
-	doguInBlueprintVersion := core.Version{}
-	if doguInBlueprint.Version != nil {
-		doguInBlueprintVersion = *doguInBlueprint.Version
-	}
-	allows, err := comparator.Allows(doguInBlueprintVersion)
+	allows, err := comparator.Allows(coreVersionOf(doguInBlueprint))
 	if err != nil {
 		return fmt.Errorf("an error occurred when comparing the versions: %w", err)
 	}
 	if !allows {
-		return fmt.Errorf("parsed version %s does not fulfill version requirement of %s dogu %s", doguInBlueprint.Version.Raw, expectedVersion, doguInBlueprint.Name)
+		return fmt.Errorf("parsed version %s does not fulfill version requirement of %s dogu %s", doguInBlueprint.Version, expectedVersion, doguInBlueprint.Name)
 	}
 	return nil // no error, dependency is ok
 }

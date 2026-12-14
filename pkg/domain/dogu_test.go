@@ -3,14 +3,13 @@ package domain
 import (
 	"testing"
 
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 var (
-	version123, _ = core.ParseVersion("1.2.3-4")
+	version123 = ecosystem.MustParseDoguVersion("1.2.3-4", ecosystem.DoguApiVersionV2)
 )
 
 func Test_TargetDogu_validate_errorOnMissingVersionForPresentDogu(t *testing.T) {

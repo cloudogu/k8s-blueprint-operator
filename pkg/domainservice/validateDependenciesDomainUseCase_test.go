@@ -7,16 +7,17 @@ import (
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
+	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
 var (
-	version1_0_0_1, _  = core.ParseVersion("1.0.0-1")
-	version2_0_0_1, _  = core.ParseVersion("2.0.0-1")
-	version2_0_0_3, _  = core.ParseVersion("2.0.0-3")
-	version1_26_3_2, _ = core.ParseVersion("1.26.3-2")
+	version1_0_0_1  = ecosystem.MustParseDoguVersion("1.0.0-1", ecosystem.DoguApiVersionV2)
+	version2_0_0_1  = ecosystem.MustParseDoguVersion("2.0.0-1", ecosystem.DoguApiVersionV2)
+	version2_0_0_3  = ecosystem.MustParseDoguVersion("2.0.0-3", ecosystem.DoguApiVersionV2)
+	version1_26_3_2 = ecosystem.MustParseDoguVersion("1.26.3-2", ecosystem.DoguApiVersionV2)
 
 	officialNamespace   = cescommons.Namespace("official")
 	premiumNamespace    = cescommons.Namespace("premium")
@@ -57,7 +58,7 @@ func Test_checkDependencyVersion(t *testing.T) {
 		{name: "needs higher version", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &version2_0_0_1}, expectedVersion: ">2.0.0-1"}, wantErr: true},
 		{name: "no constraint", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &version2_0_0_1}, expectedVersion: ""}, wantErr: false},
 		{name: "not parsable expected version", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &version2_0_0_1}, expectedVersion: "abc"}, wantErr: true},
-		{name: "not parsable actual version", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &core.Version{Raw: "abc"}}, expectedVersion: "2.0.0-1"}, wantErr: true},
+		{name: "empty actual version", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &ecosystem.DoguVersion{}}, expectedVersion: "2.0.0-1"}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -286,4 +287,12 @@ func TestValidateDependenciesDomainUseCase_ValidateDependenciesForAllDogus_colle
 	assert.ErrorContains(t, err, "dependencies are not satisfied in effective blueprint")
 	assert.ErrorContains(t, err, "dependencies for dogu 'official/redmine' are not satisfied in blueprint: dependency 'postgres' in version '1.0.0-1' is not a present dogu in the effective blueprint")
 	assert.ErrorContains(t, err, "dependencies for dogu 'helloworld/bluespice' are not satisfied in blueprint: dependency 'official/mysql' in version '1.0.0-1' is not a present dogu in the effective blueprint")
+}
+
+func mustCoreVersion(version ecosystem.DoguVersion) core.Version {
+	coreVersion, ok := version.CoreVersion()
+	if !ok {
+		panic("not a v2 dogu version: " + version.String())
+	}
+	return coreVersion
 }

@@ -61,7 +61,7 @@ func Test_parseDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					Resources: v3beta1.DoguResources{
 						StorageClassName: &storageClassName,
 					},
@@ -72,7 +72,7 @@ func Test_parseDoguCR(t *testing.T) {
 				Status: v3beta1.DoguStatus{
 					Status:           "installed",
 					Health:           v3beta1.AvailableHealthStatus,
-					InstalledVersion: version3213.Raw,
+					InstalledVersion: version3213.String(),
 					StartedAt:        pointInTime,
 				},
 			}},
@@ -128,7 +128,7 @@ func Test_parseDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					Resources:     v3beta1.DoguResources{},
 					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
@@ -154,7 +154,7 @@ func Test_parseDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					Resources:     v3beta1.DoguResources{},
 					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
@@ -190,7 +190,7 @@ func Test_parseDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					Resources:     v3beta1.DoguResources{},
 					AdditionalMounts: []v3beta1.DataMount{
 						{
@@ -241,7 +241,7 @@ func Test_parseDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					Resources: v3beta1.DoguResources{
 						DataVolumeSize: "25G",
 					},
@@ -266,7 +266,7 @@ func Test_parseDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					Resources: v3beta1.DoguResources{
 						DataVolumeSize:    "20G",
 						MinDataVolumeSize: volSize25G,
@@ -292,7 +292,7 @@ func Test_parseDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					Resources: v3beta1.DoguResources{
 						MinDataVolumeSize: volSize25G,
 					},
@@ -349,7 +349,7 @@ func Test_toDoguCR(t *testing.T) {
 						"dogu.name":                    "postgresql",
 						"k8s.cloudogu.com/dogu.name":   "postgresql",
 						"app.kubernetes.io/name":       "postgresql",
-						"app.kubernetes.io/version":    version3214.Raw,
+						"app.kubernetes.io/version":    version3214.String(),
 						"app.kubernetes.io/part-of":    "ces",
 						"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 					},
@@ -357,7 +357,7 @@ func Test_toDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:           "postgresql",
 					DoguNamespace:  "official",
-					Version:        version3214.Raw,
+					Version:        version3214.String(),
 					DoguApiVersion: v3beta1.DoguApiVersionV2,
 					Resources: v3beta1.DoguResources{
 						DataVolumeSize: "",
@@ -401,7 +401,7 @@ func Test_toDoguCR(t *testing.T) {
 						"dogu.name":                    "postgresql",
 						"k8s.cloudogu.com/dogu.name":   "postgresql",
 						"app.kubernetes.io/name":       "postgresql",
-						"app.kubernetes.io/version":    version3214.Raw,
+						"app.kubernetes.io/version":    version3214.String(),
 						"app.kubernetes.io/part-of":    "ces",
 						"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 					},
@@ -409,7 +409,7 @@ func Test_toDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:           "postgresql",
 					DoguNamespace:  "official",
-					Version:        version3214.Raw,
+					Version:        version3214.String(),
 					DoguApiVersion: v3beta1.DoguApiVersionV2,
 					AdditionalMounts: []v3beta1.DataMount{
 						{
@@ -451,7 +451,7 @@ func Test_toDoguCR(t *testing.T) {
 						"dogu.name":                    "postgresql",
 						"k8s.cloudogu.com/dogu.name":   "postgresql",
 						"app.kubernetes.io/name":       "postgresql",
-						"app.kubernetes.io/version":    version3214.Raw,
+						"app.kubernetes.io/version":    version3214.String(),
 						"app.kubernetes.io/part-of":    "ces",
 						"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 					},
@@ -459,7 +459,7 @@ func Test_toDoguCR(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:           "postgresql",
 					DoguNamespace:  "official",
-					Version:        version3214.Raw,
+					Version:        version3214.String(),
 					DoguApiVersion: v3beta1.DoguApiVersionV2,
 					Resources: v3beta1.DoguResources{
 						MinDataVolumeSize: volSize25G,
@@ -504,7 +504,7 @@ func Test_toDoguCRPatch(t *testing.T) {
 				Spec: doguSpecPatch{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					UpgradeConfig: upgradeConfigPatch{
 						AllowNamespaceSwitch: true,
 					},
@@ -584,7 +584,7 @@ func Test_parseDoguCR_missingDoguNamespace(t *testing.T) {
 	cr := &v3beta1.Dogu{
 		Spec: v3beta1.DoguSpec{
 			Name:    "postgresql",
-			Version: version3214.Raw,
+			Version: version3214.String(),
 		},
 	}
 
@@ -644,7 +644,7 @@ func Test_parseDoguCR_doguApiVersion(t *testing.T) {
 			Spec: v3beta1.DoguSpec{
 				Name:           "postgresql",
 				DoguNamespace:  "official",
-				Version:        version3214.Raw,
+				Version:        version3214.String(),
 				DoguApiVersion: v3beta1.DoguApiVersionV3,
 			},
 			Status: v3beta1.DoguStatus{Conditions: healthyCondition(metav1.ConditionTrue)},
@@ -702,7 +702,7 @@ func Test_parseDoguCR_doguApiVersion(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:           "postgresql",
 					DoguNamespace:  "official",
-					Version:        version3214.Raw,
+					Version:        version3214.String(),
 					DoguApiVersion: apiVersion,
 				},
 			}
@@ -742,7 +742,7 @@ func newDoguCRWithStatus(apiVersion v3beta1.DoguApiVersion, status v3beta1.DoguS
 		Spec: v3beta1.DoguSpec{
 			Name:           "postgresql",
 			DoguNamespace:  "official",
-			Version:        version3214.Raw,
+			Version:        version3214.String(),
 			DoguApiVersion: apiVersion,
 		},
 		Status: status,

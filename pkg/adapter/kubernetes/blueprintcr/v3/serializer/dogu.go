@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	bpv3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/utils/ptr"
@@ -28,10 +27,10 @@ func ConvertDogus(dogus []bpv3.Dogu) ([]domain.Dogu, error) {
 		}
 		result.Name = name
 
-		var version *core.Version
+		var version *ecosystem.DoguVersion
 		if dogu.Version != nil && *dogu.Version != "" {
-			coreVersion, err := core.ParseVersion(*dogu.Version)
-			version = &coreVersion
+			doguVersion, err := ecosystem.ParseDoguVersion(*dogu.Version, ecosystem.DoguApiVersionV2)
+			version = &doguVersion
 			if err != nil {
 				errorList = append(errorList, fmt.Errorf("could not parse version of target dogu %q: %w", dogu.Name, err))
 				continue
@@ -97,9 +96,10 @@ func ConvertMaskDogus(dogus []bpv3.MaskDogu) ([]domain.MaskDogu, error) {
 			continue
 		}
 
-		var version core.Version
+		var version *ecosystem.DoguVersion
 		if dogu.Version != nil && *dogu.Version != "" {
-			version, err = core.ParseVersion(*dogu.Version)
+			doguVersion, err := ecosystem.ParseDoguVersion(*dogu.Version, ecosystem.DoguApiVersionV2)
+			version = &doguVersion
 			if err != nil {
 				errorList = append(errorList, fmt.Errorf("could not parse version of mask dogu %q: %w", dogu.Name, err))
 				continue
@@ -139,7 +139,7 @@ func ConvertToDoguDTOs(dogus []domain.Dogu) []bpv3.Dogu {
 	converted := util.Map(dogus, func(dogu domain.Dogu) bpv3.Dogu {
 		var version *string
 		if dogu.Version != nil {
-			version = &dogu.Version.Raw
+			version = ptr.To(dogu.Version.String())
 		}
 		return bpv3.Dogu{
 			Name:           dogu.Name.String(),

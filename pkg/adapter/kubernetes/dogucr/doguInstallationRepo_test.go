@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
 	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
@@ -20,9 +19,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 )
 
-var version3214, _ = core.ParseVersion("3.2.1-4")
-var version1231, _ = core.ParseVersion("1.2.3-1")
-var version3213, _ = core.ParseVersion("3.2.1-3")
+var version3214 = ecosystem.MustParseDoguVersion("3.2.1-4", ecosystem.DoguApiVersionV2)
+var version1231 = ecosystem.MustParseDoguVersion("1.2.3-1", ecosystem.DoguApiVersionV2)
+var version3213 = ecosystem.MustParseDoguVersion("3.2.1-3", ecosystem.DoguApiVersionV2)
 
 var crResourceVersion = "abc"
 var persistenceContext = map[string]interface{}{
@@ -48,7 +47,7 @@ func Test_doguInstallationRepo_GetByName(t *testing.T) {
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
-					Version:       version3214.Raw,
+					Version:       version3214.String(),
 					Resources:     v3beta1.DoguResources{},
 					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
@@ -331,7 +330,7 @@ func Test_doguInstallationRepo_Create(t *testing.T) {
 					"dogu.name":                    string(postgresDoguName.SimpleName),
 					"k8s.cloudogu.com/dogu.name":   string(postgresDoguName.SimpleName),
 					"app.kubernetes.io/name":       string(postgresDoguName.SimpleName),
-					"app.kubernetes.io/version":    version3214.Raw,
+					"app.kubernetes.io/version":    version3214.String(),
 					"app.kubernetes.io/part-of":    "ces",
 					"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 				},
@@ -339,7 +338,7 @@ func Test_doguInstallationRepo_Create(t *testing.T) {
 			Spec: v3beta1.DoguSpec{
 				Name:           string(postgresDoguName.SimpleName),
 				DoguNamespace:  string(postgresDoguName.Namespace),
-				Version:        version3214.Raw,
+				Version:        version3214.String(),
 				DoguApiVersion: v3beta1.DoguApiVersionV2,
 			},
 		}

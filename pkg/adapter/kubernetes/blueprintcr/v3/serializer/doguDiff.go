@@ -4,6 +4,7 @@ import (
 	bpv3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
+	"k8s.io/utils/ptr"
 )
 
 func convertToDoguDiffDTO(domainModel domain.DoguDiff) bpv3.DoguDiff {
@@ -23,7 +24,7 @@ func convertToDoguDiffDTO(domainModel domain.DoguDiff) bpv3.DoguDiff {
 func convertToDoguDiffStateDTO(domainModel domain.DoguDiffState) bpv3.DoguDiffState {
 	var version *string
 	if domainModel.Version != nil {
-		version = &domainModel.Version.Raw
+		version = ptr.To(domainModel.Version.String())
 	}
 
 	var resourceConfig *bpv3.ResourceConfig

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 )
 
@@ -17,7 +16,7 @@ type Dogu struct {
 	Name cescommons.QualifiedName
 	// Version defines the version of the dogu that is to be installed. Must not be empty if the targetState is "present";
 	// otherwise it is optional and is not going to be interpreted.
-	Version *core.Version
+	Version *ecosystem.DoguVersion
 	// Absent defines if the dogu should be absent in the ecosystem. Defaults to false.
 	Absent bool
 	// MinVolumeSize is the minimum storage of the dogu. 0 indicates that the default size should be set.
@@ -35,8 +34,7 @@ type Dogu struct {
 func (dogu Dogu) validate() error {
 	var errorList []error
 
-	emptyVersion := core.Version{}
-	if !dogu.Absent && (dogu.Version == nil || *dogu.Version == emptyVersion) {
+	if !dogu.Absent && (dogu.Version == nil || *dogu.Version == ecosystem.DoguVersion{}) {
 		errorList = append(errorList, fmt.Errorf("dogu version must not be empty: %s", dogu.Name))
 	}
 	// minVolumeSize is already checked while unmarshalling json/yaml
