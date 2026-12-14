@@ -91,3 +91,67 @@ func Test_TargetDogu_validate_AdditionalMounts(t *testing.T) {
 	})
 
 }
+
+func Test_valuesEqual(t *testing.T) {
+	tests := []struct {
+		name string
+		a    map[string]any
+		b    map[string]any
+		want bool
+	}{
+		{name: "both nil", a: nil, b: nil, want: true},
+		{name: "nil and empty", a: nil, b: map[string]any{}, want: true},
+		{name: "empty and nil", a: map[string]any{}, b: nil, want: true},
+		{name: "nil and filled", a: nil, b: map[string]any{"a": "b"}, want: false},
+		{
+			name: "nested equal",
+			a:    map[string]any{"replicas": float64(2), "resources": map[string]any{"limits": map[string]any{"memory": "1Gi"}}, "hosts": []any{"a", "b"}},
+			b:    map[string]any{"replicas": float64(2), "resources": map[string]any{"limits": map[string]any{"memory": "1Gi"}}, "hosts": []any{"a", "b"}},
+			want: true,
+		},
+		{
+			name: "nested value differs",
+			a:    map[string]any{"resources": map[string]any{"limits": map[string]any{"memory": "1Gi"}}},
+			b:    map[string]any{"resources": map[string]any{"limits": map[string]any{"memory": "2Gi"}}},
+			want: false,
+		},
+		{
+			name: "list order differs",
+			a:    map[string]any{"hosts": []any{"a", "b"}},
+			b:    map[string]any{"hosts": []any{"b", "a"}},
+			want: false,
+		},
+		{
+			name: "additional key",
+			a:    map[string]any{"a": "b"},
+			b:    map[string]any{"a": "b", "c": "d"},
+			want: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, valuesEqual(tt.a, tt.b))
+		})
+	}
+}
+
+func Test_mappedValuesEqual(t *testing.T) {
+	tests := []struct {
+		name string
+		a    map[string]string
+		b    map[string]string
+		want bool
+	}{
+		{name: "both nil", a: nil, b: nil, want: true},
+		{name: "nil and empty", a: nil, b: map[string]string{}, want: true},
+		{name: "nil and filled", a: nil, b: map[string]string{"a": "b"}, want: false},
+		{name: "equal", a: map[string]string{"a": "b"}, b: map[string]string{"a": "b"}, want: true},
+		{name: "value differs", a: map[string]string{"a": "b"}, b: map[string]string{"a": "c"}, want: false},
+		{name: "additional key", a: map[string]string{"a": "b"}, b: map[string]string{"a": "b", "c": "d"}, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, mappedValuesEqual(tt.a, tt.b))
+		})
+	}
+}

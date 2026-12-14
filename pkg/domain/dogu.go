@@ -3,6 +3,8 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"reflect"
 	"strings"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
@@ -28,6 +30,17 @@ type Dogu struct {
 	StorageClassName *string
 	// AdditionalMounts provides the possibility to mount additional data into the dogu.
 	AdditionalMounts []ecosystem.AdditionalMount
+	// ApiVersion defines whether the dogu is a v2 dogu or a helm-chart based v3 dogu.
+	ApiVersion ecosystem.DoguApiVersion
+	// Values are free chart values of a v3 dogu.
+	Values map[string]any
+	// MappedValues are meta values of a v3 dogu, defined in its dogu-values-metadata.yaml.
+	MappedValues map[string]string
+}
+
+// IsV3 returns true if the dogu is a helm-chart based v3 dogu.
+func (dogu Dogu) IsV3() bool {
+	return dogu.ApiVersion == ecosystem.DoguApiVersionV3
 }
 
 // validate checks if the Dogu is semantically correct.
@@ -67,4 +80,18 @@ func FindDoguByName(dogus []Dogu, name cescommons.SimpleName) (Dogu, bool) {
 		}
 	}
 	return Dogu{}, false
+}
+
+// valuesEqual compares the values of v3 dogus. nil and an empty map are considered equal.
+// Nested values are compared deeply.
+func valuesEqual(a, b map[string]any) bool {
+	if len(a) == 0 && len(b) == 0 {
+		return true
+	}
+	return reflect.DeepEqual(a, b)
+}
+
+// mappedValuesEqual compares the mapped values of v3 dogus. nil and an empty map are considered equal.
+func mappedValuesEqual(a, b map[string]string) bool {
+	return maps.Equal(a, b)
 }

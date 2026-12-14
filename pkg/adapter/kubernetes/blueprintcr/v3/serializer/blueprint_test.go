@@ -39,12 +39,13 @@ func TestConvertToBlueprintDTO(t *testing.T) {
 		}
 
 		//when
-		blueprintV2 := ConvertToBlueprintDTO(blueprint)
+		blueprintV2, err := ConvertToBlueprintDTO(blueprint)
 
 		//then
+		require.NoError(t, err)
 		convertedDogus := []crd.Dogu{
-			{Name: "official/dogu1", Version: ptr.To(version3211.String()), Absent: &trueVar},
-			{Name: "premium/dogu3", Version: ptr.To(version3212.String()), Absent: &falseVar},
+			{Name: "official/dogu1", DoguApiVersion: ptr.To(crd.DoguApiVersionV2), Version: ptr.To(version3211.String()), Absent: &trueVar},
+			{Name: "premium/dogu3", DoguApiVersion: ptr.To(crd.DoguApiVersionV2), Version: ptr.To(version3212.String()), Absent: &falseVar},
 		}
 		expectedManifest := crd.BlueprintManifest{
 			Dogus: convertedDogus,
@@ -87,7 +88,8 @@ func TestConvertToBlueprintDTO(t *testing.T) {
 				},
 			},
 		}
-		blueprintV2 := ConvertToBlueprintDTO(blueprint)
+		blueprintV2, err := ConvertToBlueprintDTO(blueprint)
+		require.NoError(t, err)
 
 		expectedManifest := crd.BlueprintManifest{
 			Dogus: []crd.Dogu{},
@@ -187,14 +189,16 @@ func TestConvertToEffectiveBlueprintDomain(t *testing.T) {
 		blueprint, err := ConvertToEffectiveBlueprintDomain(&dto)
 
 		//then
+		v2 := ecosystem.DoguApiVersionV2
 		dogus := []domain.Dogu{
-			{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "dogu1"}, Version: &version3211, Absent: true},
-			{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "dogu2"}, Absent: true},
-			{Name: cescommons.QualifiedName{Namespace: "premium", SimpleName: "dogu3"}, Version: &version3212, Absent: false},
-			{Name: cescommons.QualifiedName{Namespace: "premium", SimpleName: "dogu4"}, Version: &version1233},
+			{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "dogu1"}, ApiVersion: v2, Version: &version3211, Absent: true},
+			{Name: cescommons.QualifiedName{Namespace: "official", SimpleName: "dogu2"}, ApiVersion: v2, Absent: true},
+			{Name: cescommons.QualifiedName{Namespace: "premium", SimpleName: "dogu3"}, ApiVersion: v2, Version: &version3212, Absent: false},
+			{Name: cescommons.QualifiedName{Namespace: "premium", SimpleName: "dogu4"}, ApiVersion: v2, Version: &version1233},
 			{
-				Name:    cescommons.QualifiedName{Namespace: "premium", SimpleName: "dogu5"},
-				Version: &version1233,
+				Name:       cescommons.QualifiedName{Namespace: "premium", SimpleName: "dogu5"},
+				ApiVersion: v2,
+				Version:    &version1233,
 				AdditionalMounts: []ecosystem.AdditionalMount{
 					{
 						SourceType: ecosystem.DataSourceConfigMap,
@@ -305,8 +309,9 @@ func TestConvertToBlueprintDomain(t *testing.T) {
 		assert.Equal(t, domain.Blueprint{
 			Dogus: []domain.Dogu{
 				{
-					Name:    cescommons.QualifiedName{Namespace: "official", SimpleName: "redmine"},
-					Version: &version1233,
+					Name:       cescommons.QualifiedName{Namespace: "official", SimpleName: "redmine"},
+					ApiVersion: ecosystem.DoguApiVersionV2,
+					Version:    &version1233,
 				},
 			},
 		}, converted)
@@ -315,7 +320,21 @@ func TestConvertToBlueprintDomain(t *testing.T) {
 
 func TestConvertToBlueprintMaskDomain(t *testing.T) {
 	type args struct {
-		mask *crd.BlueprintMaskManifest
+		mask           *crd.BlueprintMaskManifest
+		blueprintDogus []domain.Dogu
+	}
+	v3Ldap := domain.Dogu{
+		Name:       cescommons.QualifiedName{Namespace: "official", SimpleName: "ldap"},
+		ApiVersion: ecosystem.DoguApiVersionV3,
+		Version:    ptr.To(ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)),
+	}
+	v2Ldap := domain.Dogu{
+		Name:       cescommons.QualifiedName{Namespace: "official", SimpleName: "ldap"},
+		ApiVersion: ecosystem.DoguApiVersionV2,
+		Version:    &version1233,
+	}
+	semverMask := &crd.BlueprintMaskManifest{
+		Dogus: []crd.MaskDogu{{Name: "official/ldap", Version: ptr.To("1.1.0-rc.1")}},
 	}
 	tests := []struct {
 		name    string
@@ -373,14 +392,68 @@ func TestConvertToBlueprintMaskDomain(t *testing.T) {
 				return assert.ErrorContains(t, err, "cannot deserialize blueprint mask", i)
 			},
 		},
+		{
+			name: "parses mask version as semver for a v3 blueprint dogu",
+			args: args{mask: semverMask, blueprintDogus: []domain.Dogu{v3Ldap}},
+			want: domain.BlueprintMask{
+				Dogus: []domain.MaskDogu{{
+					Name:    cescommons.QualifiedName{Namespace: "official", SimpleName: "ldap"},
+					Version: ptr.To(ecosystem.MustParseDoguVersion("1.1.0-rc.1", ecosystem.DoguApiVersionV3)),
+				}},
+			},
+			wantErr: assert.NoError,
+		},
+		{
+			name:    "rejects a semver mask version for a v2 blueprint dogu",
+			args:    args{mask: semverMask, blueprintDogus: []domain.Dogu{v2Ldap}},
+			want:    domain.BlueprintMask{},
+			wantErr: assert.Error,
+		},
+		{
+			name:    "rejects a semver mask version if the dogu is not in the blueprint",
+			args:    args{mask: semverMask, blueprintDogus: nil},
+			want:    domain.BlueprintMask{},
+			wantErr: assert.Error,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := ConvertToBlueprintMaskDomain(tt.args.mask)
+			got, err := ConvertToBlueprintMaskDomain(tt.args.mask, tt.args.blueprintDogus)
 			if !tt.wantErr(t, err, fmt.Sprintf("ConvertToBlueprintMaskDomain(%v)", tt.args.mask)) {
 				return
 			}
 			assert.Equalf(t, tt.want, got, "ConvertToBlueprintMaskDomain(%v)", tt.args.mask)
 		})
 	}
+}
+
+func TestSerializeBlueprintAndMask(t *testing.T) {
+	mask := &crd.BlueprintMaskManifest{
+		Dogus: []crd.MaskDogu{{Name: "official/ldap", Version: ptr.To("1.1.0-rc.1")}},
+	}
+
+	t.Run("parses mask version with the api version of the blueprint dogu", func(t *testing.T) {
+		manifest := crd.BlueprintManifest{
+			Dogus: []crd.Dogu{{Name: "official/ldap", Version: ptr.To("1.0.0"), DoguApiVersion: ptr.To(crd.DoguApiVersionV3)}},
+		}
+		spec := &domain.BlueprintSpec{}
+
+		err := SerializeBlueprintAndMask(spec, manifest, mask)
+
+		require.NoError(t, err)
+		require.Len(t, spec.BlueprintMask.Dogus, 1)
+		assert.Equal(t, ptr.To(ecosystem.MustParseDoguVersion("1.1.0-rc.1", ecosystem.DoguApiVersionV3)), spec.BlueprintMask.Dogus[0].Version)
+	})
+
+	t.Run("assumes v2 for the mask if the blueprint cannot be converted", func(t *testing.T) {
+		manifest := crd.BlueprintManifest{
+			Dogus: []crd.Dogu{{Name: "official/ldap", Version: ptr.To("1.0.0"), DoguApiVersion: ptr.To(crd.DoguApiVersion("v4"))}},
+		}
+		spec := &domain.BlueprintSpec{}
+
+		err := SerializeBlueprintAndMask(spec, manifest, mask)
+
+		assert.ErrorContains(t, err, "cannot deserialize blueprint")
+		assert.ErrorContains(t, err, "cannot deserialize blueprint mask")
+	})
 }

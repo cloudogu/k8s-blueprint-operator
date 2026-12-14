@@ -208,14 +208,8 @@ func (spec *BlueprintSpec) calculateEffectiveDogus() ([]Dogu, error) {
 }
 
 func (spec *BlueprintSpec) calculateEffectiveDogu(dogu Dogu) (Dogu, error) {
-	effectiveDogu := Dogu{
-		Name:             dogu.Name,
-		Version:          dogu.Version,
-		Absent:           dogu.Absent,
-		MinVolumeSize:    dogu.MinVolumeSize,
-		StorageClassName: dogu.StorageClassName,
-		AdditionalMounts: dogu.AdditionalMounts,
-	}
+	// copy all fields; the mask only overrides version, namespace and absent
+	effectiveDogu := dogu
 	maskDogu, noMaskDoguErr := spec.BlueprintMask.FindDoguByName(dogu.Name.SimpleName)
 	if noMaskDoguErr == nil {
 		if maskDogu.Version != nil {

@@ -177,7 +177,10 @@ func (repo *blueprintSpecRepo) Update(ctx context.Context, spec *domain.Blueprin
 		return err
 	}
 
-	effectiveBlueprint := serializerv2.ConvertToBlueprintDTO(spec.EffectiveBlueprint)
+	effectiveBlueprint, err := serializerv2.ConvertToBlueprintDTO(spec.EffectiveBlueprint)
+	if err != nil {
+		return domainservice.NewInternalError(err, "cannot update blueprint CR status %q", spec.Id)
+	}
 
 	updatedBlueprint := &bpv3.Blueprint{
 		ObjectMeta: metav1.ObjectMeta{

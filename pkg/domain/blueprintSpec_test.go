@@ -275,6 +275,32 @@ func Test_BlueprintSpec_CalculateEffectiveBlueprint(t *testing.T) {
 		require.Nil(t, err)
 		assert.Equal(t, dogus[0], spec.EffectiveBlueprint.Dogus[0], "effective blueprint should contain dogu with all field from the original blueprint")
 	})
+
+	t.Run("keep api version and values of v3 dogus if the mask overrides version or absent", func(t *testing.T) {
+		v3Version1 := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
+		v3Version2 := ecosystem.MustParseDoguVersion("1.1.0-rc.1", ecosystem.DoguApiVersionV3)
+		values := map[string]any{"replicas": float64(2), "nested": map[string]any{"key": "value"}}
+		mappedValues := map[string]string{"logLevel": "debug"}
+		dogus := []Dogu{
+			{Name: officialDogu1, ApiVersion: ecosystem.DoguApiVersionV3, Version: &v3Version1, Values: values, MappedValues: mappedValues},
+			{Name: officialDogu2, ApiVersion: ecosystem.DoguApiVersionV3, Version: &v3Version1, Values: values, MappedValues: mappedValues},
+		}
+		maskedDogus := []MaskDogu{
+			{Name: officialDogu1, Version: &v3Version2},
+			{Name: officialDogu2, Absent: true},
+		}
+
+		spec := BlueprintSpec{
+			Blueprint:     Blueprint{Dogus: dogus},
+			BlueprintMask: BlueprintMask{Dogus: maskedDogus},
+		}
+		err := spec.CalculateEffectiveBlueprint()
+
+		require.NoError(t, err)
+		require.Len(t, spec.EffectiveBlueprint.Dogus, 2)
+		assert.Equal(t, Dogu{Name: officialDogu1, ApiVersion: ecosystem.DoguApiVersionV3, Version: &v3Version2, Values: values, MappedValues: mappedValues}, spec.EffectiveBlueprint.Dogus[0])
+		assert.Equal(t, Dogu{Name: officialDogu2, ApiVersion: ecosystem.DoguApiVersionV3, Version: &v3Version1, Absent: true, Values: values, MappedValues: mappedValues}, spec.EffectiveBlueprint.Dogus[1])
+	})
 }
 
 func TestBlueprintSpec_MissingConfigReferences(t *testing.T) {
