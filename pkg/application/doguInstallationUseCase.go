@@ -144,14 +144,7 @@ func (useCase *DoguInstallationUseCase) applyDoguState(
 		switch action {
 		case domain.ActionInstall:
 			logger.Info("install dogu")
-			newDogu := ecosystem.InstallDogu(
-				cescommons.QualifiedName{Namespace: doguDiff.Expected.Namespace, SimpleName: doguDiff.DoguName},
-				doguDiff.Expected.Version,
-				doguDiff.Expected.MinVolumeSize,
-				doguDiff.Expected.StorageClassName,
-				doguDiff.Expected.AdditionalMounts,
-			)
-			return useCase.doguRepo.Create(ctx, newDogu)
+			return useCase.doguRepo.Create(ctx, newDoguInstallation(doguDiff))
 		case domain.ActionUninstall:
 			if doguInstallation == nil {
 				return &domainservice.NotFoundError{Message: fmt.Sprintf("dogu %q not found", doguDiff.DoguName)}
@@ -182,6 +175,10 @@ func (useCase *DoguInstallationUseCase) applyDoguState(
 			logger.Info("update additional mounts")
 			doguInstallation.UpdateAdditionalMounts(doguDiff.Expected.AdditionalMounts)
 			continue
+		case domain.ActionUpdateDoguValues:
+			logger.Info("update values of dogu")
+			doguInstallation.UpdateValues(doguDiff.Expected.Values, doguDiff.Expected.MappedValues)
+			continue
 		default:
 			return fmt.Errorf("cannot perform unknown action %q for dogu %q", action, doguDiff.DoguName)
 		}
@@ -196,4 +193,24 @@ func (useCase *DoguInstallationUseCase) applyDoguState(
 	}
 
 	return nil
+}
+
+func newDoguInstallation(doguDiff domain.DoguDiff) *ecosystem.DoguInstallation {
+	name := cescommons.QualifiedName{Namespace: doguDiff.Expected.Namespace, SimpleName: doguDiff.DoguName}
+	if doguDiff.Expected.IsV3() {
+		return ecosystem.InstallV3Dogu(
+			name,
+			doguDiff.Expected.Version,
+			doguDiff.Expected.Values,
+			doguDiff.Expected.MappedValues,
+		)
+	}
+
+	return ecosystem.InstallDogu(
+		name,
+		doguDiff.Expected.Version,
+		doguDiff.Expected.MinVolumeSize,
+		doguDiff.Expected.StorageClassName,
+		doguDiff.Expected.AdditionalMounts,
+	)
 }

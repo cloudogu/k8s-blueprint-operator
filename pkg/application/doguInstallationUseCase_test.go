@@ -122,6 +122,125 @@ func TestDoguInstallationUseCase_applyDoguState(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("action install v3 dogu", func(t *testing.T) {
+		version := ecosystem.MustParseDoguVersion("1.0.0-dev.3", ecosystem.DoguApiVersionV3)
+		values := map[string]any{"replicas": float64(2)}
+		mappedValues := map[string]string{"logLevel": "debug"}
+
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().
+			Create(testCtx, &ecosystem.DoguInstallation{
+				Name:         postgresqlQualifiedName,
+				Version:      version,
+				ApiVersion:   ecosystem.DoguApiVersionV3,
+				Values:       values,
+				MappedValues: mappedValues,
+			}).
+			Return(nil)
+
+		sut := NewDoguInstallationUseCase(nil, doguRepoMock, nil, nil, nil)
+
+		// when
+		err := sut.applyDoguState(
+			testCtx,
+			domain.DoguDiff{
+				DoguName: "postgresql",
+				Actual:   domain.DoguDiffState{Absent: true},
+				Expected: domain.DoguDiffState{
+					Namespace:    "official",
+					Version:      &version,
+					ApiVersion:   ecosystem.DoguApiVersionV3,
+					Values:       values,
+					MappedValues: mappedValues,
+				},
+				NeededActions: []domain.Action{domain.ActionInstall},
+			},
+			nil,
+			domain.BlueprintConfiguration{},
+		)
+
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("action upgrade and update values of v3 dogu with a single update", func(t *testing.T) {
+		version100 := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
+		version110 := ecosystem.MustParseDoguVersion("1.1.0", ecosystem.DoguApiVersionV3)
+
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().
+			Update(testCtx, &ecosystem.DoguInstallation{
+				Name:                postgresqlQualifiedName,
+				Version:             version110,
+				InstalledVersion:    version100,
+				ApiVersion:          ecosystem.DoguApiVersionV3,
+				PauseReconciliation: false,
+				Values:              map[string]any{"replicas": float64(2)},
+				MappedValues:        map[string]string{"logLevel": "debug"},
+			}).
+			Return(nil).
+			Once()
+
+		sut := NewDoguInstallationUseCase(nil, doguRepoMock, nil, nil, nil)
+
+		// when
+		err := sut.applyDoguState(
+			testCtx,
+			domain.DoguDiff{
+				DoguName: "postgresql",
+				Expected: domain.DoguDiffState{
+					Namespace:    "official",
+					Version:      &version110,
+					ApiVersion:   ecosystem.DoguApiVersionV3,
+					Values:       map[string]any{"replicas": float64(2)},
+					MappedValues: map[string]string{"logLevel": "debug"},
+				},
+				NeededActions: []domain.Action{domain.ActionUpgrade, domain.ActionUpdateDoguValues},
+			},
+			&ecosystem.DoguInstallation{
+				Name:                postgresqlQualifiedName,
+				Version:             version100,
+				InstalledVersion:    version100,
+				ApiVersion:          ecosystem.DoguApiVersionV3,
+				PauseReconciliation: true,
+				Values:              map[string]any{"replicas": float64(1), "manual": true},
+				MappedValues:        map[string]string{"logLevel": "info"},
+			},
+			domain.BlueprintConfiguration{},
+		)
+
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("action uninstall v3 dogu", func(t *testing.T) {
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().
+			Delete(testCtx, cescommons.SimpleName("postgresql")).
+			Return(nil)
+
+		sut := NewDoguInstallationUseCase(nil, doguRepoMock, nil, nil, nil)
+
+		// when
+		err := sut.applyDoguState(
+			testCtx,
+			domain.DoguDiff{
+				DoguName:      "postgresql",
+				Expected:      domain.DoguDiffState{Namespace: "official", Absent: true, ApiVersion: ecosystem.DoguApiVersionV3},
+				NeededActions: []domain.Action{domain.ActionUninstall},
+			},
+			&ecosystem.DoguInstallation{
+				Name:       postgresqlQualifiedName,
+				Version:    ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3),
+				ApiVersion: ecosystem.DoguApiVersionV3,
+			},
+			domain.BlueprintConfiguration{},
+		)
+
+		// then
+		require.NoError(t, err)
+	})
+
 	t.Run("action uninstall", func(t *testing.T) {
 		doguRepoMock := newMockDoguInstallationRepository(t)
 		doguRepoMock.EXPECT().

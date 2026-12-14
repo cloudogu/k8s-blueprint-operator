@@ -34,10 +34,19 @@ func convertToDoguDiffStateDTO(domainModel domain.DoguDiffState) bpv3.DoguDiffSt
 			StorageClassName: domainModel.StorageClassName,
 		}
 	}
+
+	// an absent actual state has no api version
+	var doguApiVersion *bpv3.DoguApiVersion
+	if domainModel.ApiVersion != "" {
+		doguApiVersion = ptr.To(convertDoguApiVersionFromDomainToDTO(domainModel.ApiVersion))
+	}
+
+	// values and mapped values are deliberately not part of the diff in the blueprint status
 	return bpv3.DoguDiffState{
 		Namespace:        string(domainModel.Namespace),
 		Version:          version,
 		Absent:           domainModel.Absent,
+		DoguApiVersion:   doguApiVersion,
 		ResourceConfig:   resourceConfig,
 		AdditionalMounts: convertAdditionalMountsToDoguDiffDTO(domainModel.AdditionalMounts),
 	}
