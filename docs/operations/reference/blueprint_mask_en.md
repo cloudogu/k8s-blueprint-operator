@@ -64,3 +64,9 @@ blueprintMask:
       absent: true
     # Add other dogus to exclude here
 ```
+
+## v3 Dogus
+
+The mask works the same way for v3 dogus.
+It cannot override `doguApiVersion`, `values` or `mappedValues`: these always come from the `blueprint`.
+For a v3 dogu, a `version` in the mask is a chart version in semver format, just like in the `blueprint`.

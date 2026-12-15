@@ -9,6 +9,9 @@ There are two scopes for configuration:
 1.  **Global Configuration (`config.global`):** These key-value pairs apply to the entire EcoSystem and are accessible to all dogus.
 2.  **Dogu-Specific Configuration (`config.dogus`):** These key-value pairs are targeted at a single dogu.
 
+> Both scopes apply to v2 dogus.
+> v3 dogus are configured differently, see [Configuring v3 Dogus](#configuring-v3-dogus).
+
 ```yaml
 # blueprint.yaml
 spec:
@@ -113,6 +116,39 @@ config:
 
 ---
 
+## Configuring v3 Dogus
+
+v3 dogus are based on Helm charts and have no dogu config. You configure them directly at the dogu in `spec.blueprint.dogus`:
+
+- **`values`:** overrides values of the dogu's Helm chart. The structure is defined by the dogu.
+- **`mappedValues`:** sets meta values that the dogu maps to values of its chart, e.g. one log level for all containers. Which keys are available is defined by the dogu.
+
+### Example
+
+```yaml
+dogus:
+  - name: "official/redmine"
+    doguApiVersion: v3
+    version: "1.2.3"
+    values:
+      resources:
+        limits:
+          memory: "512Mi"
+    mappedValues:
+      logLevel: "debug"
+```
+
+### The Blueprint Owns the Values
+
+The operator writes `values` and `mappedValues` to the Dogu CR. The blueprint determines them completely:
+
+- If `values` or `mappedValues` are missing in the blueprint, they are cleared in the Dogu CR.
+- Manual changes to `values` or `mappedValues` in the Dogu CR are rolled back to the state of the blueprint.
+
+To change the configuration of a v3 dogu permanently, change it in the blueprint.
+
+---
+
 ## Configuration Rules and Validations
 
 The blueprint operator enforces several rules to ensure configuration is valid. An invalid blueprint will fail validation and will not be applied. The following combinations are **not allowed**:
@@ -122,6 +158,8 @@ The blueprint operator enforces several rules to ensure configuration is valid. 
 - A configuration entry **cannot** have both a `value` and a `secretRef`.
 - A configuration entry with a `secretRef` **must** also have `sensitive: true`.
 - A configuration entry with `sensitive: true` **must** use `secretRef` and cannot have a plaintext `value`.
+- A v3 dogu **cannot** have entries under `config.dogus`, sensitive ones included.
+- A v2 dogu **cannot** have `values` or `mappedValues`.
 
 ---
 
