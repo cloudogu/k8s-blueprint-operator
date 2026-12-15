@@ -5,9 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- [#166] Install, upgrade and remove V3 dogus via blueprint, configured by `values` and `mappedValues`
+  - requires `k8s-blueprint-operator-crd` >= 3.3.0
+
 ### Changed
 - [#164] Support coexistence with V3 dogus
-  - blueprints containing V3 dogus are rejected for now 
   - requires `k8s-dogu-operator-crd` >= 3.0.0
 
 ## [v3.4.1] - 2026-12-04
