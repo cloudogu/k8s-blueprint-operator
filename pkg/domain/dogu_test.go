@@ -150,6 +150,63 @@ func Test_TargetDogu_validate_valuesOnlyAllowedForV3(t *testing.T) {
 	}
 }
 
+func Test_TargetDogu_validate_platformConfigOnlyAllowedForV2(t *testing.T) {
+	versionV3 := ecosystem.MustParseDoguVersion("1.2.3", ecosystem.DoguApiVersionV3)
+	volumeSize := resource.MustParse("2Gi")
+	storageClass := "fast"
+	mounts := []ecosystem.AdditionalMount{{SourceType: ecosystem.DataSourceConfigMap, Name: "html-config", Volume: "customhtml"}}
+	const wantErr = `platformConfig is not allowed for V3 dogu "official/dogu1"; configure it via values or mappedValues`
+
+	tests := []struct {
+		name    string
+		dogu    Dogu
+		wantErr bool
+	}{
+		{
+			name:    "V3 with minVolumeSize",
+			dogu:    Dogu{Name: officialDogu1, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3, MinVolumeSize: &volumeSize},
+			wantErr: true,
+		},
+		{
+			name:    "V3 with storageClassName",
+			dogu:    Dogu{Name: officialDogu1, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3, StorageClassName: &storageClass},
+			wantErr: true,
+		},
+		{
+			name:    "V3 with additionalMounts",
+			dogu:    Dogu{Name: officialDogu1, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3, AdditionalMounts: mounts},
+			wantErr: true,
+		},
+		{
+			name:    "absent V3 with storageClassName",
+			dogu:    Dogu{Name: officialDogu1, Absent: true, ApiVersion: ecosystem.DoguApiVersionV3, StorageClassName: &storageClass},
+			wantErr: true,
+		},
+		{
+			name: "V3 without platformConfig",
+			dogu: Dogu{Name: officialDogu1, Version: &versionV3, ApiVersion: ecosystem.DoguApiVersionV3, AdditionalMounts: []ecosystem.AdditionalMount{}},
+		},
+		{
+			name: "v2 with platformConfig",
+			dogu: Dogu{Name: officialDogu1, Version: &version123, ApiVersion: ecosystem.DoguApiVersionV2,
+				MinVolumeSize: &volumeSize, StorageClassName: &storageClass, AdditionalMounts: mounts},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.dogu.validate()
+
+			if !tt.wantErr {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			assert.ErrorContains(t, err, "dogu is invalid")
+			assert.ErrorContains(t, err, wantErr)
+		})
+	}
+}
+
 func Test_valuesEqual(t *testing.T) {
 	tests := []struct {
 		name string

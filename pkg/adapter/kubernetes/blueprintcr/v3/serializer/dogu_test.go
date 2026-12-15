@@ -265,16 +265,30 @@ func TestConvertDogus(t *testing.T) {
 }
 
 func TestConvertDogus_platformConfigForV3Dogu(t *testing.T) {
+	// The platformConfig of V3 dogus is converted like for v2 dogus. It is rejected by the static validation of the domain,
+	// so that the blueprint gets an invalid condition instead of failing to load.
 	v3 := ptr.To(bpv3.DoguApiVersionV3)
+	versionV3 := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
 	tests := []struct {
 		name           string
-		absent         bool
 		platformConfig *bpv3.PlatformConfig
+		want           domain.Dogu
 	}{
-		{name: "empty platformConfig", platformConfig: &bpv3.PlatformConfig{}},
-		{name: "reverseProxy", platformConfig: &bpv3.PlatformConfig{ReverseProxyConfig: &bpv3.ReverseProxyConfig{RewriteTarget: &rewriteTarget}}},
-		{name: "resource", platformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString}}},
-		{name: "absent dogu with platformConfig", absent: true, platformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{StorageClassName: &storageClassName}}},
+		{
+			name:           "empty platformConfig",
+			platformConfig: &bpv3.PlatformConfig{},
+			want:           domain.Dogu{},
+		},
+		{
+			name:           "reverseProxy is not part of the domain",
+			platformConfig: &bpv3.PlatformConfig{ReverseProxyConfig: &bpv3.ReverseProxyConfig{RewriteTarget: &rewriteTarget}},
+			want:           domain.Dogu{},
+		},
+		{
+			name:           "resource",
+			platformConfig: &bpv3.PlatformConfig{ResourceConfig: &bpv3.ResourceConfig{MinVolumeSize: &volumeSizeString, StorageClassName: &storageClassName}},
+			want:           domain.Dogu{MinVolumeSize: &volumeSize, StorageClassName: &storageClassName},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -282,15 +296,17 @@ func TestConvertDogus_platformConfigForV3Dogu(t *testing.T) {
 				Name:           "official/postgres",
 				DoguApiVersion: v3,
 				Version:        ptr.To("1.0.0"),
-				Absent:         ptr.To(tt.absent),
 				PlatformConfig: tt.platformConfig,
 			}}
 
-			_, err := ConvertDogus(dogus)
+			got, err := ConvertDogus(dogus)
 
-			require.Error(t, err)
-			assert.ErrorContains(t, err, "cannot convert blueprint dogus")
-			assert.ErrorContains(t, err, `platformConfig is not allowed for V3 dogu "official/postgres"; configure it via values or mappedValues`)
+			require.NoError(t, err)
+			require.Len(t, got, 1)
+			assert.Equal(t, tt.want.MinVolumeSize, got[0].MinVolumeSize)
+			assert.Equal(t, tt.want.StorageClassName, got[0].StorageClassName)
+			assert.Equal(t, ecosystem.DoguApiVersionV3, got[0].ApiVersion)
+			assert.Equal(t, &versionV3, got[0].Version)
 		})
 	}
 

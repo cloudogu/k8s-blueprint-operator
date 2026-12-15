@@ -66,6 +66,11 @@ func (dogu Dogu) validate() error {
 		}
 	}
 
+	// Only v2 dogus may use a platformConfig, absent ones included.
+	if dogu.IsV3() && (dogu.MinVolumeSize != nil || dogu.StorageClassName != nil || len(dogu.AdditionalMounts) > 0) {
+		errorList = append(errorList, fmt.Errorf("platformConfig is not allowed for V3 dogu %q; configure it via values or mappedValues", dogu.Name))
+	}
+
 	// Only V3 dogus may use values and mappedValues, absent ones included.
 	if !dogu.IsV3() && (len(dogu.Values) > 0 || len(dogu.MappedValues) > 0) {
 		errorList = append(errorList, fmt.Errorf("values and mappedValues are only allowed for V3 dogus (dogu %q has doguApiVersion %s)", dogu.Name, ecosystem.DoguApiVersionV2))

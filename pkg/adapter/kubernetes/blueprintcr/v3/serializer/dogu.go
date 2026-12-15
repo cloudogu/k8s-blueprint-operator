@@ -59,11 +59,6 @@ func ConvertDogus(dogus []bpv3.Dogu) ([]domain.Dogu, error) {
 			result.MappedValues = maps.Clone(dogu.MappedValues)
 		}
 
-		if result.IsV3() && dogu.PlatformConfig != nil {
-			errorList = append(errorList, fmt.Errorf("platformConfig is not allowed for V3 dogu %q; configure it via values or mappedValues", dogu.Name))
-			continue
-		}
-
 		err = convertPlatformConfigFromDTOToDomain(&dogu, &result)
 		if err != nil {
 			errorList = append(errorList, err)
