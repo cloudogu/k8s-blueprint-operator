@@ -70,14 +70,15 @@ func (useCase *DoguInstallationUseCase) CheckDogusUpToDate(ctx context.Context) 
 	var dogusNotUpToDate []cescommons.SimpleName
 
 	for doguName, dogu := range installedDogus {
-		if dogu.IsV3() {
-			// v3 dogus are not managed by blueprint, and their config cannot be loaded via the v2 config map name
-			continue
-		}
-
 		versionUpToDate := dogu.IsVersionUpToDate()
 		if !versionUpToDate {
 			dogusNotUpToDate = append(dogusNotUpToDate, doguName)
+			continue
+		}
+
+		if dogu.IsV3() {
+			// A v3 dogu is up to date once its version is (the dogu-operator sets the rolled out chart version).
+			// Config is not checked (v3 dogus have no v2 config maps), nor are the values (no reliable rollout signal).
 			continue
 		}
 
