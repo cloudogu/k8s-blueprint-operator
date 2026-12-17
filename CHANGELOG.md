@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Changed
 - [#164] Support coexistence with V3 dogus
-  - blueprints containing V3 dogus are rejected for now 
+  - blueprints containing dogus already installed as V3 are rejected for now
   - requires `k8s-dogu-operator-crd` >= 3.0.0
 
 ## [v3.4.1] - 2026-12-04

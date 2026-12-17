@@ -49,9 +49,8 @@ func (useCase *ValidateV3DogusDomainUseCase) ValidateNoV3Dogus(ctx context.Conte
 		blueprintDogus = append(blueprintDogus, dogu.Name.SimpleName)
 	}
 
-	// Every config entry is either sensitive or not, so both lists together contain all dogus with config entries, including absent keys and references.
-	blueprintDogus = append(blueprintDogus, effectiveBlueprint.Config.GetDogusWithChangedConfig()...)
-	blueprintDogus = append(blueprintDogus, effectiveBlueprint.Config.GetDogusWithChangedSensitiveConfig()...)
+	// this contains all dogus with config entries, including absent keys and references
+	blueprintDogus = append(blueprintDogus, effectiveBlueprint.Config.GetDogusWithAnyChangedConfig()...)
 
 	var affectedDogus []string
 	for _, name := range blueprintDogus {

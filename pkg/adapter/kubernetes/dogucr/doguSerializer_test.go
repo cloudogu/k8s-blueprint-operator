@@ -62,7 +62,7 @@ func Test_parseDoguCR(t *testing.T) {
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       version3214.Raw,
-					Resources: v3beta1.DoguResources{
+					Resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						StorageClassName: &storageClassName,
 					},
 					UpgradeConfig: v3beta1.UpgradeConfig{
@@ -104,7 +104,7 @@ func Test_parseDoguCR(t *testing.T) {
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       "vxyz",
-					Resources:     v3beta1.DoguResources{},
+					Resources:     v3beta1.DoguResources{}, //nolint:staticcheck // legacy fields are still used by v2 dogus
 					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
 					},
@@ -129,7 +129,7 @@ func Test_parseDoguCR(t *testing.T) {
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       version3214.Raw,
-					Resources:     v3beta1.DoguResources{},
+					Resources:     v3beta1.DoguResources{}, //nolint:staticcheck // legacy fields are still used by v2 dogus
 					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
 					},
@@ -155,7 +155,7 @@ func Test_parseDoguCR(t *testing.T) {
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       version3214.Raw,
-					Resources:     v3beta1.DoguResources{},
+					Resources:     v3beta1.DoguResources{}, //nolint:staticcheck // legacy fields are still used by v2 dogus
 					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
 					},
@@ -191,8 +191,8 @@ func Test_parseDoguCR(t *testing.T) {
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       version3214.Raw,
-					Resources:     v3beta1.DoguResources{},
-					AdditionalMounts: []v3beta1.DataMount{
+					Resources:     v3beta1.DoguResources{}, //nolint:staticcheck // legacy fields are still used by v2 dogus
+					AdditionalMounts: []v3beta1.DataMount{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						{
 							SourceType: v3beta1.DataSourceConfigMap,
 							Name:       "configmap",
@@ -242,7 +242,7 @@ func Test_parseDoguCR(t *testing.T) {
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       version3214.Raw,
-					Resources: v3beta1.DoguResources{
+					Resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						DataVolumeSize: "25G",
 					},
 				},
@@ -267,7 +267,7 @@ func Test_parseDoguCR(t *testing.T) {
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       version3214.Raw,
-					Resources: v3beta1.DoguResources{
+					Resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						DataVolumeSize:    "20G",
 						MinDataVolumeSize: volSize25G,
 					},
@@ -293,7 +293,7 @@ func Test_parseDoguCR(t *testing.T) {
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       version3214.Raw,
-					Resources: v3beta1.DoguResources{
+					Resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						MinDataVolumeSize: volSize25G,
 					},
 				},
@@ -359,7 +359,7 @@ func Test_toDoguCR(t *testing.T) {
 					DoguNamespace:  "official",
 					Version:        version3214.Raw,
 					DoguApiVersion: v3beta1.DoguApiVersionV2,
-					Resources: v3beta1.DoguResources{
+					Resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						DataVolumeSize: "",
 					},
 					UpgradeConfig: v3beta1.UpgradeConfig{
@@ -411,7 +411,7 @@ func Test_toDoguCR(t *testing.T) {
 					DoguNamespace:  "official",
 					Version:        version3214.Raw,
 					DoguApiVersion: v3beta1.DoguApiVersionV2,
-					AdditionalMounts: []v3beta1.DataMount{
+					AdditionalMounts: []v3beta1.DataMount{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						{
 							SourceType: v3beta1.DataSourceConfigMap,
 							Name:       "configmap",
@@ -461,7 +461,7 @@ func Test_toDoguCR(t *testing.T) {
 					DoguNamespace:  "official",
 					Version:        version3214.Raw,
 					DoguApiVersion: v3beta1.DoguApiVersionV2,
-					Resources: v3beta1.DoguResources{
+					Resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						MinDataVolumeSize: volSize25G,
 					},
 					UpgradeConfig: v3beta1.UpgradeConfig{
@@ -596,25 +596,25 @@ func Test_parseDoguCR_missingDoguNamespace(t *testing.T) {
 func Test_getMinDataVolumeSize(t *testing.T) {
 	tests := []struct {
 		name      string
-		resources v3beta1.DoguResources
+		resources v3beta1.DoguResources //nolint:staticcheck // legacy fields are still used by v2 dogus
 		want      resource.Quantity
 		wantErr   assert.ErrorAssertionFunc
 	}{
 		{
 			name:      "default if nothing is set",
-			resources: v3beta1.DoguResources{},
+			resources: v3beta1.DoguResources{}, //nolint:staticcheck // legacy fields are still used by v2 dogus
 			want:      defaultVolSize,
 			wantErr:   assert.NoError,
 		},
 		{
 			name:      "use deprecated DataVolumeSize",
-			resources: v3beta1.DoguResources{DataVolumeSize: "25G"},
+			resources: v3beta1.DoguResources{DataVolumeSize: "25G"}, //nolint:staticcheck // legacy fields are still used by v2 dogus
 			want:      volSize25G,
 			wantErr:   assert.NoError,
 		},
 		{
 			name: "prefer MinDataVolumeSize",
-			resources: v3beta1.DoguResources{
+			resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 				DataVolumeSize:    "1G",
 				MinDataVolumeSize: volSize25G,
 			},
@@ -623,7 +623,7 @@ func Test_getMinDataVolumeSize(t *testing.T) {
 		},
 		{
 			name:      "error on invalid deprecated DataVolumeSize",
-			resources: v3beta1.DoguResources{DataVolumeSize: "abc"},
+			resources: v3beta1.DoguResources{DataVolumeSize: "abc"}, //nolint:staticcheck // legacy fields are still used by v2 dogus
 			want:      resource.Quantity{},
 			wantErr:   assert.Error,
 		},
@@ -669,7 +669,7 @@ func Test_parseDoguCR_doguApiVersion(t *testing.T) {
 				DoguNamespace:  "official",
 				Version:        "not a version",
 				DoguApiVersion: v3beta1.DoguApiVersionV3,
-				Resources:      v3beta1.DoguResources{DataVolumeSize: "not a quantity"},
+				Resources:      v3beta1.DoguResources{DataVolumeSize: "not a quantity"}, //nolint:staticcheck // legacy fields are still used by v2 dogus
 			},
 			Status: v3beta1.DoguStatus{InstalledVersion: "also not a version"},
 		}
