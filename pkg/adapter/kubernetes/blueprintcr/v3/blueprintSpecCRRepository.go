@@ -20,13 +20,6 @@ import (
 
 const blueprintSpecRepoContextKey = "blueprintSpecRepoContext"
 
-const (
-	// eventActionLoadBlueprint is the action of events, which occur while loading the blueprint CR.
-	eventActionLoadBlueprint = "LoadBlueprint"
-	// eventActionReconcileBlueprint is the action of events, which occur while reconciling the blueprint.
-	eventActionReconcileBlueprint = "ReconcileBlueprint"
-)
-
 type blueprintSpecRepoContext struct {
 	resourceVersion string
 }
@@ -241,11 +234,12 @@ func getPersistenceContext(ctx context.Context, spec *domain.BlueprintSpec) (blu
 
 func (repo *blueprintSpecRepo) publishEvents(blueprintCR *bpv3.Blueprint, events []domain.Event) {
 	for _, event := range events {
-		repo.recordEvent(blueprintCR, corev1.EventTypeNormal, eventActionReconcileBlueprint, event)
+		action, eventType := getEventActionAndType(event)
+		repo.recordEvent(blueprintCR, eventType, action, event)
 	}
 }
 
 func (repo *blueprintSpecRepo) recordEvent(blueprintCR *bpv3.Blueprint, eventType string, action string, event domain.Event) {
 	// use the message as an argument, as the note is a format string and the message could contain '%'
-	repo.eventRecorder.Eventf(blueprintCR, nil, eventType, event.Name(), action, "%s", event.Message())
+	repo.eventRecorder.Eventf(blueprintCR, nil, eventType, event.Name(), action, "%s", truncateEventNote(event.Message()))
 }
