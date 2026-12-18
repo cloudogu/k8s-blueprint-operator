@@ -76,7 +76,8 @@ func (useCase *EcosystemConfigUseCase) pauseReconciliationForDogus(ctx context.C
 	globalConfigChanges := diff.GlobalConfigDiffs.HasChanges()
 	for _, dogu := range allDogus {
 		doguDiff := findDoguDiff(diff, dogu)
-		if slices.Contains(doguDiff.NeededActions, domain.ActionUpgrade) &&
+		if (slices.Contains(doguDiff.NeededActions, domain.ActionUpgrade) ||
+			slices.Contains(doguDiff.NeededActions, domain.ActionMigrateToV3)) &&
 			(globalConfigChanges ||
 				diff.DoguConfigDiffs[dogu.Name.SimpleName].HasChanges() ||
 				diff.SensitiveDoguConfigDiffs[dogu.Name.SimpleName].HasChanges()) {

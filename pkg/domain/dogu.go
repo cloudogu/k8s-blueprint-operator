@@ -43,6 +43,14 @@ func (dogu Dogu) IsV3() bool {
 	return dogu.ApiVersion == ecosystem.DoguApiVersionV3
 }
 
+// CanSwitchApiVersionFrom reports whether this blueprint dogu may switch from the given installed dogu API version.
+// Only present dogus may be migrated from v2 to v3, which is done by the dogu-operator.
+// Absent dogus must keep their installed dogu API version, as a dogu is either migrated or deleted.
+func (dogu Dogu) CanSwitchApiVersionFrom(installed ecosystem.DoguApiVersion) bool {
+	from, to := installed.OrDefault(), dogu.ApiVersion.OrDefault()
+	return from == to || (!dogu.Absent && from == ecosystem.DoguApiVersionV2 && to == ecosystem.DoguApiVersionV3)
+}
+
 // validate checks if the Dogu is semantically correct.
 func (dogu Dogu) validate() error {
 	var errorList []error

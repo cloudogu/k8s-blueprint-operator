@@ -22,6 +22,10 @@ func TestParseDoguVersion(t *testing.T) {
 		{name: "v3 prerelease with build metadata", raw: "1.0.0-dev.3+abc", apiVersion: DoguApiVersionV3},
 		{name: "v3 build metadata", raw: "1.2.3+build", apiVersion: DoguApiVersionV3},
 		{name: "v3 rejects invalid semver", raw: "1.2.3-4-5_x", apiVersion: DoguApiVersionV3, wantErr: "could not parse v3 dogu version \"1.2.3-4-5_x\""},
+		{name: "v3 rejects incomplete version", raw: "1.2", apiVersion: DoguApiVersionV3, wantErr: "could not parse v3 dogu version \"1.2\""},
+		{name: "v3 rejects v prefix", raw: "v1.2.3", apiVersion: DoguApiVersionV3, wantErr: "could not parse v3 dogu version \"v1.2.3\""},
+		{name: "v3 rejects leading zeros", raw: "01.2.3", apiVersion: DoguApiVersionV3, wantErr: "could not parse v3 dogu version \"01.2.3\""},
+		{name: "v3 version with prerelease number", raw: "1.2.3-1", apiVersion: DoguApiVersionV3},
 		{name: "empty v2 version", raw: "", apiVersion: DoguApiVersionV2, wantErr: "dogu version must not be empty"},
 		{name: "empty v3 version", raw: "", apiVersion: DoguApiVersionV3, wantErr: "dogu version must not be empty"},
 		{name: "empty api version", raw: "1.0.0", apiVersion: "", wantErr: "unknown dogu api version \"\""},
@@ -138,4 +142,10 @@ func TestDoguVersion_Equal(t *testing.T) {
 	assert.False(t, v3.Equal(MustParseDoguVersion("1.0.0-dev.3", DoguApiVersionV3)), "build metadata must be identical")
 	assert.False(t, MustParseDoguVersion("1.0.0-1", DoguApiVersionV2).Equal(MustParseDoguVersion("1.0.0-1", DoguApiVersionV3)))
 	assert.True(t, DoguVersion{}.Equal(DoguVersion{}))
+}
+
+func TestDoguApiVersion_OrDefault(t *testing.T) {
+	assert.Equal(t, DoguApiVersionV2, DoguApiVersion("").OrDefault())
+	assert.Equal(t, DoguApiVersionV2, DoguApiVersionV2.OrDefault())
+	assert.Equal(t, DoguApiVersionV3, DoguApiVersionV3.OrDefault())
 }

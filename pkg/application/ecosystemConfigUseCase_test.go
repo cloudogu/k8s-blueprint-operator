@@ -346,7 +346,7 @@ func TestEcosystemConfigUseCase_pauseReconciliationForDogus(t *testing.T) {
 				},
 				{
 					DoguName:      cas,
-					NeededActions: []domain.Action{domain.ActionUpgrade},
+					NeededActions: []domain.Action{domain.ActionMigrateToV3},
 				},
 				{
 					DoguName:      postfix,

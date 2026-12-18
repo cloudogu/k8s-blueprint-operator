@@ -48,7 +48,7 @@ Ein Dogu kann folgende Felder beinhalten:
 * Datentyp: string
 * Inhalt: Gibt die Version des Dogus an. Das Format hängt von der `doguApiVersion` ab:
   * v2: die Dogu-Version im Format `X.Y.Z-N`, z.B. `12.15-2`.
-  * v3: die Chart-Version im Semver-Format, z.B. `1.2.0`. Dev- und Prerelease-Versionen wie `0.0.1-dev.3` oder `1.0.0-rc.1` sind erlaubt.
+  * v3: die Chart-Version im Semver-Format, z.B. `1.2.0`. Dev- und Prerelease-Versionen wie `0.0.1-dev.3` oder `1.0.0-rc.1` sind erlaubt. Die Version muss vollständig sein, `1.2` oder `v1.2.0` werden abgelehnt.
     Build-Metadaten (`+...`) werden beim Vergleich ignoriert, `1.0.0-dev.3+abc` gilt also als gleich zu `1.0.0-dev.3`.
 * Beispiel (v2): `version: "12.15-2"`
 * Beispiel (v3): `version: "1.0.0-dev.3"`
@@ -68,6 +68,7 @@ Ein Dogu kann folgende Felder beinhalten:
 
 > Um ein installiertes v2-Dogu auf v3 zu migrieren, wird es im Blueprint mit `doguApiVersion: v3` und der Chart-Version angegeben.
 > Die Migration selbst führt der Dogu-Operator durch.
+> Bis dahin zeigt der Blueprint-Status für dieses Dogu `migrate to v3` unter `neededActions`.
 > Ein v3-Dogu lässt sich nicht zurück auf v2 umstellen.
 > Ein `absent`-Eintrag muss dieselbe `doguApiVersion` haben wie das installierte Dogu.
 
@@ -101,7 +102,7 @@ dogus:
     doguApiVersion: v3
     version: "1.2.3"
     mappedValues:
-      logLevel: "debug"
+      mainLogLevel: "debug"
 ```
 
 > Das Blueprint bestimmt `values` und `mappedValues` eines v3-Dogus vollständig.
@@ -347,7 +348,7 @@ spec:
             limits:
               memory: "512Mi"
         mappedValues:
-          logLevel: "debug"
+          mainLogLevel: "debug"
     config:
       dogus:
         # Dogu-Konfiguration ist nur für v2-Dogus erlaubt

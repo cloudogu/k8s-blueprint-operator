@@ -18,6 +18,15 @@ const (
 	DoguApiVersionV3 DoguApiVersion = "v3"
 )
 
+// OrDefault treats an unset dogu API version as v2, the default of the blueprint API.
+func (v DoguApiVersion) OrDefault() DoguApiVersion {
+	if v == "" {
+		return DoguApiVersionV2
+	}
+
+	return v
+}
+
 // DoguVersion is the version of a dogu. Its format depends on the DoguApiVersion of the dogu.
 // The zero value is not a valid version. Use ParseDoguVersion to create one.
 type DoguVersion struct {
@@ -40,7 +49,7 @@ func ParseDoguVersion(raw string, apiVersion DoguApiVersion) (DoguVersion, error
 		}
 		return DoguVersion{raw: raw, core: &coreVersion}, nil
 	case DoguApiVersionV3:
-		semverVersion, err := semver.NewVersion(raw)
+		semverVersion, err := semver.StrictNewVersion(raw)
 		if err != nil {
 			return DoguVersion{}, fmt.Errorf("could not parse v3 dogu version %q: %w", raw, err)
 		}

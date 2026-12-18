@@ -69,8 +69,9 @@ func (diff *DoguDiff) String() string {
 // String returns a string representation of the DoguDiffState.
 func (diff *DoguDiffState) String() string {
 	return fmt.Sprintf(
-		"{Version: %q, Namespace: %q, Absent: %t}",
+		"{Version: %q, ApiVersion: %q, Namespace: %q, Absent: %t}",
 		diff.getSafeVersionString(),
+		diff.ApiVersion,
 		diff.Namespace,
 		diff.Absent,
 	)
@@ -229,13 +230,13 @@ func getActionsForPresentV3DoguDiffs(expected DoguDiffState, actual DoguDiffStat
 
 // getActionsForV2ToV3Migration determines the actions to migrate an installed v2 dogu to v3.
 // The dogu-operator does the migration itself as soon as the dogu CR is switched to v3.
-// It is always an upgrade, as v2 versions and chart versions cannot be compared.
-// Values are not compared, as a v2 dogu has none and the upgrade sets them anyway.
+// Versions are not compared, as v2 versions and chart versions cannot be compared.
+// Values are not compared, as a v2 dogu has none and the migration sets them anyway.
 func getActionsForV2ToV3Migration(expected DoguDiffState, actual DoguDiffState) []Action {
 	var neededActions []Action
 	neededActions = appendActionForNamespace(neededActions, expected.Namespace, actual.Namespace)
 
-	return append(neededActions, ActionUpgrade)
+	return append(neededActions, ActionMigrateToV3)
 }
 
 func appendActionForNamespace(actions []Action, expectedNamespace cescommons.Namespace, actualNamespace cescommons.Namespace) []Action {

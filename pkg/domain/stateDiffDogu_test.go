@@ -652,14 +652,16 @@ func Test_determineDoguDiffs(t *testing.T) {
 
 func TestDoguDiff_String(t *testing.T) {
 	actual := DoguDiffState{
-		Namespace: "official",
-		Version:   &version3211,
-		Absent:    false,
+		Namespace:  "official",
+		Version:    &version3211,
+		ApiVersion: ecosystem.DoguApiVersionV2,
+		Absent:     false,
 	}
 	expected := DoguDiffState{
-		Namespace: "premium",
-		Version:   &version3212,
-		Absent:    false,
+		Namespace:  "premium",
+		Version:    &version3212,
+		ApiVersion: ecosystem.DoguApiVersionV2,
+		Absent:     false,
 	}
 	diff := &DoguDiff{
 		DoguName:      "postgresql",
@@ -670,19 +672,20 @@ func TestDoguDiff_String(t *testing.T) {
 
 	assert.Equal(t, "{"+
 		"DoguName: \"postgresql\", "+
-		"Actual: {Version: \"3.2.1-1\", Namespace: \"official\", Absent: false}, "+
-		"Expected: {Version: \"3.2.1-2\", Namespace: \"premium\", Absent: false}, "+
+		"Actual: {Version: \"3.2.1-1\", ApiVersion: \"v2\", Namespace: \"official\", Absent: false}, "+
+		"Expected: {Version: \"3.2.1-2\", ApiVersion: \"v2\", Namespace: \"premium\", Absent: false}, "+
 		"NeededActions: [\"upgrade\" \"update resource minimum volume size\"]"+
 		"}", diff.String())
 }
 func TestDoguDiffState_String(t *testing.T) {
 	diff := &DoguDiffState{
-		Namespace: "official",
-		Version:   &version3211,
-		Absent:    false,
+		Namespace:  "official",
+		Version:    &version3211,
+		ApiVersion: ecosystem.DoguApiVersionV2,
+		Absent:     false,
 	}
 
-	assert.Equal(t, "{Version: \"3.2.1-1\", Namespace: \"official\", Absent: false}", diff.String())
+	assert.Equal(t, "{Version: \"3.2.1-1\", ApiVersion: \"v2\", Namespace: \"official\", Absent: false}", diff.String())
 }
 
 func Test_determineDoguDiff_v3(t *testing.T) {
@@ -817,16 +820,16 @@ func Test_determineDoguDiff_v3(t *testing.T) {
 			want:      nil,
 		},
 		{
-			name:      "migration from v2 to v3 is an upgrade regardless of the version",
+			name:      "migration from v2 to v3 regardless of the version",
 			blueprint: blueprintDogu("0.1.0", map[string]any{"replicas": float64(2)}, nil),
 			installed: installedV2Dogu,
-			want:      []Action{ActionUpgrade},
+			want:      []Action{ActionMigrateToV3},
 		},
 		{
 			name:      "migration from v2 to v3 with namespace switch",
 			blueprint: premiumDogu,
 			installed: installedV2Dogu,
-			want:      []Action{ActionSwitchDoguNamespace, ActionUpgrade},
+			want:      []Action{ActionSwitchDoguNamespace, ActionMigrateToV3},
 		},
 	}
 	for _, tt := range tests {

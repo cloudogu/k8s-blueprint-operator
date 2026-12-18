@@ -80,6 +80,22 @@ func TestValidateStorageClassDomainUseCase_ValidateDoguStorageClass(t *testing.T
 			},
 			wantErr: assert.NoError,
 		},
+		{
+			name: "succeed validation for migration of v2 dogu with storage class to v3",
+			doguRepositoryFn: func(t *testing.T) DoguInstallationRepository {
+				m := NewMockDoguInstallationRepository(t)
+				m.EXPECT().GetAll(ctx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+					"redmine": {StorageClassName: &storageClassName, ApiVersion: ecosystem.DoguApiVersionV2},
+				}, nil)
+				return m
+			},
+			effectiveBlueprint: domain.EffectiveBlueprint{
+				Dogus: []domain.Dogu{
+					{Name: officialRedmine, StorageClassName: nil, ApiVersion: ecosystem.DoguApiVersionV3},
+				},
+			},
+			wantErr: assert.NoError,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

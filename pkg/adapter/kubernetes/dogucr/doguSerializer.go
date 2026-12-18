@@ -344,6 +344,7 @@ type jsonPatchOperation struct {
 func toV3DoguCRJSONPatchBytes(dogu *ecosystem.DoguInstallation) ([]byte, error) {
 	patch, err := json.Marshal([]jsonPatchOperation{
 		{Op: jsonPatchOpAdd, Path: "/spec/doguApiVersion", Value: v3beta1.DoguApiVersionV3},
+		{Op: jsonPatchOpAdd, Path: "/spec/doguNamespace", Value: string(dogu.Name.Namespace)},
 		{Op: jsonPatchOpAdd, Path: "/spec/version", Value: dogu.Version.String()},
 		{Op: jsonPatchOpAdd, Path: "/spec/values", Value: emptyIfNil(dogu.Values)},
 		{Op: jsonPatchOpAdd, Path: "/spec/mappedValues", Value: emptyIfNil(dogu.MappedValues)},

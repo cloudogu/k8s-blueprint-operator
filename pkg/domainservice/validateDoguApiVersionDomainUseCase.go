@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
-	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 )
 
@@ -44,14 +43,7 @@ func (useCase *ValidateDoguApiVersionDomainUseCase) ValidateDoguApiVersions(ctx 
 			continue
 		}
 
-		installedApiVersion := apiVersionOrDefault(installedDogu.ApiVersion)
-		blueprintApiVersion := apiVersionOrDefault(dogu.ApiVersion)
-		if installedApiVersion == blueprintApiVersion {
-			continue
-		}
-
-		if !dogu.Absent && installedApiVersion == ecosystem.DoguApiVersionV2 && blueprintApiVersion == ecosystem.DoguApiVersionV3 {
-			// migration from v2 to v3, which is done by the dogu operator
+		if dogu.CanSwitchApiVersionFrom(installedDogu.ApiVersion) {
 			continue
 		}
 
@@ -60,7 +52,7 @@ func (useCase *ValidateDoguApiVersionDomainUseCase) ValidateDoguApiVersions(ctx 
 			absentHint = "absent, "
 		}
 
-		violations = append(violations, fmt.Sprintf("%s (%sinstalled: %s, blueprint: %s)", dogu.Name.SimpleName, absentHint, installedApiVersion, blueprintApiVersion))
+		violations = append(violations, fmt.Sprintf("%s (%sinstalled: %s, blueprint: %s)", dogu.Name.SimpleName, absentHint, installedDogu.ApiVersion.OrDefault(), dogu.ApiVersion.OrDefault()))
 	}
 
 	if len(violations) == 0 {
@@ -75,13 +67,4 @@ func (useCase *ValidateDoguApiVersionDomainUseCase) ValidateDoguApiVersions(ctx 
 			"only a migration of present dogus from v2 to v3 is supported and absent dogus must be marked with their installed dogu API version",
 			strings.Join(violations, ", ")),
 	}
-}
-
-// apiVersionOrDefault treats an unset dogu API version as v2, the default of the blueprint API.
-func apiVersionOrDefault(apiVersion ecosystem.DoguApiVersion) ecosystem.DoguApiVersion {
-	if apiVersion == "" {
-		return ecosystem.DoguApiVersionV2
-	}
-
-	return apiVersion
 }

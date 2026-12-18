@@ -213,7 +213,7 @@ func TestDoguInstallationUseCase_applyDoguState(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("action upgrade migrates v2 dogu to v3", func(t *testing.T) {
+	t.Run("action migrate to v3 migrates v2 dogu to v3", func(t *testing.T) {
 		chartVersion := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
 
 		doguRepoMock := newMockDoguInstallationRepository(t)
@@ -244,7 +244,7 @@ func TestDoguInstallationUseCase_applyDoguState(t *testing.T) {
 					Values:       map[string]any{"replicas": float64(2)},
 					MappedValues: map[string]string{"logLevel": "debug"},
 				},
-				NeededActions: []domain.Action{domain.ActionUpgrade},
+				NeededActions: []domain.Action{domain.ActionMigrateToV3},
 			},
 			&ecosystem.DoguInstallation{
 				Name:                postgresqlQualifiedName,

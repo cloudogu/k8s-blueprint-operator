@@ -502,6 +502,7 @@ func Test_doguInstallationRepo_Update(t *testing.T) {
 
 		expectedDoguPatch := `[` +
 			`{"op":"add","path":"/spec/doguApiVersion","value":"v3"},` +
+			`{"op":"add","path":"/spec/doguNamespace","value":"official"},` +
 			`{"op":"add","path":"/spec/version","value":"1.0.0+build.1"},` +
 			`{"op":"add","path":"/spec/values","value":{"nested":{"key":"value"},"replicas":2}},` +
 			`{"op":"add","path":"/spec/mappedValues","value":{"logLevel":"debug"}},` +
@@ -526,6 +527,35 @@ func Test_doguInstallationRepo_Update(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("should switch dogu namespace of v3 dogu", func(t *testing.T) {
+		// given
+		doguClientMock := NewMockDoguInterface(t)
+		repo := &doguInstallationRepo{doguClient: doguClientMock}
+
+		expectedDoguPatch := `[` +
+			`{"op":"add","path":"/spec/doguApiVersion","value":"v3"},` +
+			`{"op":"add","path":"/spec/doguNamespace","value":"premium"},` +
+			`{"op":"add","path":"/spec/version","value":"1.0.0+build.1"},` +
+			`{"op":"add","path":"/spec/values","value":{}},` +
+			`{"op":"add","path":"/spec/mappedValues","value":{}},` +
+			`{"op":"add","path":"/spec/pauseReconciliation","value":false}` +
+			`]`
+		doguClientMock.EXPECT().Patch(testCtx, "postgresql", types.JSONPatchType, []byte(expectedDoguPatch), metav1.PatchOptions{}).Return(nil, nil)
+		dogu := &ecosystem.DoguInstallation{
+			Name:       postgresDoguName,
+			Version:    v3Version100,
+			ApiVersion: ecosystem.DoguApiVersionV3,
+		}
+		err := dogu.SwitchNamespace("premium", true)
+		require.NoError(t, err)
+
+		// when
+		err = repo.Update(testCtx, dogu)
+
+		// then
+		require.NoError(t, err)
+	})
+
 	t.Run("should clear values and mapped values of v3 dogu with empty objects", func(t *testing.T) {
 		// given
 		doguClientMock := NewMockDoguInterface(t)
@@ -533,6 +563,7 @@ func Test_doguInstallationRepo_Update(t *testing.T) {
 
 		expectedDoguPatch := `[` +
 			`{"op":"add","path":"/spec/doguApiVersion","value":"v3"},` +
+			`{"op":"add","path":"/spec/doguNamespace","value":"official"},` +
 			`{"op":"add","path":"/spec/version","value":"1.0.0+build.1"},` +
 			`{"op":"add","path":"/spec/values","value":{}},` +
 			`{"op":"add","path":"/spec/mappedValues","value":{}},` +

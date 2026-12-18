@@ -270,3 +270,27 @@ func Test_mappedValuesEqual(t *testing.T) {
 		})
 	}
 }
+
+func TestDogu_CanSwitchApiVersionFrom(t *testing.T) {
+	v2, v3 := ecosystem.DoguApiVersionV2, ecosystem.DoguApiVersionV3
+	tests := []struct {
+		name      string
+		dogu      Dogu
+		installed ecosystem.DoguApiVersion
+		want      bool
+	}{
+		{name: "same version", dogu: Dogu{ApiVersion: v3}, installed: v3, want: true},
+		{name: "unset versions default to v2", dogu: Dogu{ApiVersion: ""}, installed: v2, want: true},
+		{name: "migration of present dogu from v2 to v3", dogu: Dogu{ApiVersion: v3}, installed: v2, want: true},
+		{name: "migration of present dogu from unset to v3", dogu: Dogu{ApiVersion: v3}, installed: "", want: true},
+		{name: "no switch from v3 to v2", dogu: Dogu{ApiVersion: v2}, installed: v3, want: false},
+		{name: "absent dogu with same version", dogu: Dogu{ApiVersion: v2, Absent: true}, installed: v2, want: true},
+		{name: "absent dogu cannot migrate from v2 to v3", dogu: Dogu{ApiVersion: v3, Absent: true}, installed: v2, want: false},
+		{name: "absent dogu cannot switch from v3 to v2", dogu: Dogu{ApiVersion: v2, Absent: true}, installed: v3, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.dogu.CanSwitchApiVersionFrom(tt.installed))
+		})
+	}
+}

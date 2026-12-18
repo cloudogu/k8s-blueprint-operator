@@ -135,7 +135,7 @@ dogus:
         limits:
           memory: "512Mi"
     mappedValues:
-      logLevel: "debug"
+      mainLogLevel: "debug"
 ```
 
 ### Das Blueprint bestimmt die Values
