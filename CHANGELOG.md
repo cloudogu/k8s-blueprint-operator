@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - [#164] Support coexistence with V3 dogus
   - requires `k8s-dogu-operator-crd` >= 3.0.0
+- [#164] Events are published via the `events.k8s.io/v1` API
 
 ## [v3.4.1] - 2026-12-04
 ### Changed

@@ -559,8 +559,8 @@ func Test_blueprintSpecRepo_Update_publishEvents(t *testing.T) {
 			domain.StateDiffDeterminedEvent{},
 			domain.BlueprintSpecInvalidEvent{ValidationError: errors.New("test-error")},
 		)
-		eventRecorderMock.EXPECT().Eventf(mock.Anything, nil, corev1.EventTypeNormal, "StateDiffDetermined", eventActionReconcileBlueprint, "%s", "state diff determined:\n  0 config changes ()\n  0 dogu actions ()")
-		eventRecorderMock.EXPECT().Eventf(mock.Anything, nil, corev1.EventTypeNormal, "BlueprintSpecInvalid", eventActionReconcileBlueprint, "%s", "test-error")
+		eventRecorderMock.EXPECT().Eventf(mock.Anything, nil, corev1.EventTypeNormal, "StateDiffDetermined", eventActionDetermineStateDiff, "%s", "state diff determined:\n  0 config changes ()\n  0 dogu actions ()")
+		eventRecorderMock.EXPECT().Eventf(mock.Anything, nil, corev1.EventTypeWarning, "BlueprintSpecInvalid", eventActionValidateBlueprint, "%s", "test-error")
 
 		// when
 		persistenceContext := make(map[string]interface{})

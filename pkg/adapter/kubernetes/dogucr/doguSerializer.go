@@ -118,7 +118,7 @@ func parseV2DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 	// this getter gives us 2Gi if the field is 0 and also respects the deprecated field
 	// for the state diff, we want the 2Gi but the consequence is,
 	// that we maybe override an empty value with the default 2Gi if we update the Dogu CR for any reason.
-	minVolumeSize, volumeSizeErr := getMinDataVolumeSize(cr.Spec.Resources)
+	minVolumeSize, volumeSizeErr := getMinDataVolumeSize(cr.Spec.Resources) //nolint:staticcheck // legacy fields are still used by v2 dogus
 
 	err := errors.Join(versionErr, nameErr, volumeSizeErr, installedVersionErr)
 	if err != nil {
@@ -138,16 +138,16 @@ func parseV2DoguCR(cr *v3beta1.Dogu) (*ecosystem.DoguInstallation, error) {
 		StartedAt:          cr.Status.StartedAt,
 		UpgradeConfig:      ecosystem.UpgradeConfig{AllowNamespaceSwitch: cr.Spec.UpgradeConfig.AllowNamespaceSwitch},
 		MinVolumeSize:      &minVolumeSize,
-		StorageClassName:   cr.Spec.Resources.StorageClassName,
+		StorageClassName:   cr.Spec.Resources.StorageClassName, //nolint:staticcheck // legacy fields are still used by v2 dogus
 		PersistenceContext: newPersistenceContext(cr),
-		AdditionalMounts:   parseAdditionalMounts(cr.Spec.AdditionalMounts),
+		AdditionalMounts:   parseAdditionalMounts(cr.Spec.AdditionalMounts), //nolint:staticcheck // legacy fields are still used by v2 dogus
 	}, nil
 }
 
 // getMinDataVolumeSize returns the minimal data volume size of the dogu. It respects the deprecated field
 // dataVolumeSize and falls back to the default of the dogu-operator if no size is set.
 // This replicates the getter of v2 dogu CRs, which is not available for v3beta1.
-func getMinDataVolumeSize(resources v3beta1.DoguResources) (resource.Quantity, error) {
+func getMinDataVolumeSize(resources v3beta1.DoguResources) (resource.Quantity, error) { //nolint:staticcheck // legacy fields are still used by v2 dogus
 	if !resources.MinDataVolumeSize.IsZero() {
 		return resources.MinDataVolumeSize, nil
 	}
@@ -191,7 +191,7 @@ func toDoguCR(dogu *ecosystem.DoguInstallation) (*v3beta1.Dogu, error) {
 			Name:                string(dogu.Name.SimpleName),
 			DoguNamespace:       string(dogu.Name.Namespace),
 			Version:             dogu.Version.String(),
-			SupportMode:         false,
+			SupportMode:         false, //nolint:staticcheck // legacy fields are still used by v2 dogus
 			PauseReconciliation: false, // should be always false on installation
 			UpgradeConfig: v3beta1.UpgradeConfig{
 				AllowNamespaceSwitch: dogu.UpgradeConfig.AllowNamespaceSwitch,
@@ -220,14 +220,14 @@ func toDoguCR(dogu *ecosystem.DoguInstallation) (*v3beta1.Dogu, error) {
 	}
 
 	cr.Spec.DoguApiVersion = v3beta1.DoguApiVersionV2
-	cr.Spec.Resources = v3beta1.DoguResources{
+	cr.Spec.Resources = v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 		// always set MinDataVolumeSize instead of the deprecated DataVolumeSize
 		// the dogu-operator has a default of 2GiB if this field is 0 or not set
 		// we just always set this value, if a new dogu CR is created via blueprint
 		MinDataVolumeSize: minVolumeSize,
 		StorageClassName:  dogu.StorageClassName,
 	}
-	cr.Spec.AdditionalMounts = toDoguCRAdditionalMounts(dogu.AdditionalMounts)
+	cr.Spec.AdditionalMounts = toDoguCRAdditionalMounts(dogu.AdditionalMounts) //nolint:staticcheck // legacy fields are still used by v2 dogus
 
 	return cr, nil
 }

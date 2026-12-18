@@ -41,16 +41,14 @@ func Test_doguInstallationRepo_GetByName(t *testing.T) {
 		// when
 		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(
 			&v3beta1.Dogu{
-				TypeMeta: metav1.TypeMeta{},
-				ObjectMeta: metav1.ObjectMeta{
-					Name:            "postgresql",
-					ResourceVersion: crResourceVersion,
-				},
+				TypeMeta:        metav1.TypeMeta{},
+				Name:            "postgresql",
+				ResourceVersion: crResourceVersion,
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
 					Version:       version3214.String(),
-					Resources:     v3beta1.DoguResources{},
+					Resources:     v3beta1.DoguResources{}, //nolint:staticcheck // legacy fields are still used by v2 dogus
 					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
 					},
@@ -137,9 +135,7 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 		doguClientMock := NewMockDoguInterface(t)
 		doguList := &v3beta1.DoguList{Items: []v3beta1.Dogu{
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "postgresql",
-				},
+				Name: "postgresql",
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
@@ -147,9 +143,7 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 				},
 			},
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "ldap",
-				},
+				Name: "ldap",
 				Spec: v3beta1.DoguSpec{
 					Name:          "ldap",
 					DoguNamespace: "official",
@@ -177,9 +171,7 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 		doguClientMock := NewMockDoguInterface(t)
 		doguList := &v3beta1.DoguList{Items: []v3beta1.Dogu{
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "postgresql",
-				},
+				Name: "postgresql",
 				Spec: v3beta1.DoguSpec{
 					Name:          "postgresql",
 					DoguNamespace: "official",
@@ -187,14 +179,12 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 				},
 			},
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "ldap",
-				},
+				Name: "ldap",
 				Spec: v3beta1.DoguSpec{
 					Name:          "ldap",
 					DoguNamespace: "official",
 					Version:       "3.2.1-3",
-					Resources: v3beta1.DoguResources{
+					Resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						MinDataVolumeSize: volumeQuantity3,
 					},
 				},
@@ -235,9 +225,7 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 		doguClientMock := NewMockDoguInterface(t)
 		doguList := &v3beta1.DoguList{Items: []v3beta1.Dogu{
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "postgresql",
-				},
+				Name: "postgresql",
 				Spec: v3beta1.DoguSpec{
 					Name:           "postgresql",
 					DoguNamespace:  "official",
@@ -247,9 +235,7 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 				Status: v3beta1.DoguStatus{Health: v3beta1.AvailableHealthStatus},
 			},
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "ldap",
-				},
+				Name: "ldap",
 				Spec: v3beta1.DoguSpec{
 					// a semver dev version, which is invalid for v2 dogus, and no minDataVolumeSize
 					Name:           "ldap",
@@ -359,18 +345,16 @@ func Test_doguInstallationRepo_Create(t *testing.T) {
 		repo := &doguInstallationRepo{doguClient: doguClientMock}
 
 		expectedDoguCr := &v3beta1.Dogu{
-			ObjectMeta: metav1.ObjectMeta{
-				Name: string(postgresDoguName.SimpleName),
-				Labels: map[string]string{
-					"app":                          "ces",
-					"k8s.cloudogu.com/app":         "ces",
-					"dogu.name":                    string(postgresDoguName.SimpleName),
-					"k8s.cloudogu.com/dogu.name":   string(postgresDoguName.SimpleName),
-					"app.kubernetes.io/name":       string(postgresDoguName.SimpleName),
-					"app.kubernetes.io/version":    version3214.String(),
-					"app.kubernetes.io/part-of":    "ces",
-					"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
-				},
+			Name: string(postgresDoguName.SimpleName),
+			Labels: map[string]string{
+				"app":                          "ces",
+				"k8s.cloudogu.com/app":         "ces",
+				"dogu.name":                    string(postgresDoguName.SimpleName),
+				"k8s.cloudogu.com/dogu.name":   string(postgresDoguName.SimpleName),
+				"app.kubernetes.io/name":       string(postgresDoguName.SimpleName),
+				"app.kubernetes.io/version":    version3214.String(),
+				"app.kubernetes.io/part-of":    "ces",
+				"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 			},
 			Spec: v3beta1.DoguSpec{
 				Name:           string(postgresDoguName.SimpleName),

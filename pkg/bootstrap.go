@@ -35,7 +35,7 @@ type ApplicationContext struct {
 }
 
 // Bootstrap creates the ApplicationContext and does all dependency injection of the whole application.
-func Bootstrap(restConfig *rest.Config, eventRecorder events.EventRecorder, operatorConfig *config.OperatorConfig) (*ApplicationContext, error) {
+func Bootstrap(restConfig *rest.Config, eventRecorder events.EventRecorder, operatorConfig *config.OperatorConfig) (*ApplicationContext, error) { //nolint:funlen // dependency injection of the whole application cannot be split reasonably
 	ecosystemClientSet, err := createEcosystemClientSet(restConfig)
 	if err != nil {
 		return nil, err
