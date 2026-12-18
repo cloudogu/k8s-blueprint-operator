@@ -6,6 +6,7 @@ import (
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/api/resource"
 )
 
@@ -651,14 +652,16 @@ func Test_determineDoguDiffs(t *testing.T) {
 
 func TestDoguDiff_String(t *testing.T) {
 	actual := DoguDiffState{
-		Namespace: "official",
-		Version:   &version3211,
-		Absent:    false,
+		Namespace:  "official",
+		Version:    &version3211,
+		ApiVersion: ecosystem.DoguApiVersionV2,
+		Absent:     false,
 	}
 	expected := DoguDiffState{
-		Namespace: "premium",
-		Version:   &version3212,
-		Absent:    false,
+		Namespace:  "premium",
+		Version:    &version3212,
+		ApiVersion: ecosystem.DoguApiVersionV2,
+		Absent:     false,
 	}
 	diff := &DoguDiff{
 		DoguName:      "postgresql",
@@ -669,17 +672,176 @@ func TestDoguDiff_String(t *testing.T) {
 
 	assert.Equal(t, "{"+
 		"DoguName: \"postgresql\", "+
-		"Actual: {Version: \"3.2.1-1\", Namespace: \"official\", Absent: false}, "+
-		"Expected: {Version: \"3.2.1-2\", Namespace: \"premium\", Absent: false}, "+
+		"Actual: {Version: \"3.2.1-1\", ApiVersion: \"v2\", Namespace: \"official\", Absent: false}, "+
+		"Expected: {Version: \"3.2.1-2\", ApiVersion: \"v2\", Namespace: \"premium\", Absent: false}, "+
 		"NeededActions: [\"upgrade\" \"update resource minimum volume size\"]"+
 		"}", diff.String())
 }
 func TestDoguDiffState_String(t *testing.T) {
 	diff := &DoguDiffState{
-		Namespace: "official",
-		Version:   &version3211,
-		Absent:    false,
+		Namespace:  "official",
+		Version:    &version3211,
+		ApiVersion: ecosystem.DoguApiVersionV2,
+		Absent:     false,
 	}
 
-	assert.Equal(t, "{Version: \"3.2.1-1\", Namespace: \"official\", Absent: false}", diff.String())
+	assert.Equal(t, "{Version: \"3.2.1-1\", ApiVersion: \"v2\", Namespace: \"official\", Absent: false}", diff.String())
+}
+
+func Test_determineDoguDiff_v3(t *testing.T) {
+	v3Version := func(raw string) *ecosystem.DoguVersion {
+		version := ecosystem.MustParseDoguVersion(raw, ecosystem.DoguApiVersionV3)
+		return &version
+	}
+	blueprintDogu := func(version string, values map[string]any, mappedValues map[string]string) *Dogu {
+		return &Dogu{
+			Name:         officialNexus,
+			Version:      v3Version(version),
+			ApiVersion:   ecosystem.DoguApiVersionV3,
+			Values:       values,
+			MappedValues: mappedValues,
+		}
+	}
+	installedDogu := func(version string, values map[string]any, mappedValues map[string]string) *ecosystem.DoguInstallation {
+		return &ecosystem.DoguInstallation{
+			Name:             officialNexus,
+			Version:          *v3Version(version),
+			InstalledVersion: *v3Version(version),
+			ApiVersion:       ecosystem.DoguApiVersionV3,
+			Values:           values,
+			MappedValues:     mappedValues,
+		}
+	}
+
+	t.Run("install", func(t *testing.T) {
+		values := map[string]any{"replicas": float64(2)}
+		mappedValues := map[string]string{"logLevel": "debug"}
+
+		diff := determineDoguDiff(blueprintDogu("1.0.0", values, mappedValues), nil)
+
+		want := &DoguDiff{
+			DoguName: "nexus",
+			Actual:   DoguDiffState{Absent: true},
+			Expected: DoguDiffState{
+				Namespace:    officialNamespace,
+				Version:      v3Version("1.0.0"),
+				ApiVersion:   ecosystem.DoguApiVersionV3,
+				Values:       values,
+				MappedValues: mappedValues,
+			},
+			NeededActions: []Action{ActionInstall},
+		}
+		assert.Equal(t, want, diff)
+	})
+
+	absentDogu := blueprintDogu("1.0.0", nil, nil)
+	absentDogu.Version = nil
+	absentDogu.Absent = true
+
+	volumeSize := resource.MustParse("2Gi")
+	doguWithResources := blueprintDogu("1.0.0", nil, nil)
+	doguWithResources.MinVolumeSize = &volumeSize
+	doguWithResources.AdditionalMounts = []ecosystem.AdditionalMount{{SourceType: ecosystem.DataSourceConfigMap, Name: "cm", Volume: "data"}}
+
+	premiumDogu := blueprintDogu("1.0.0", nil, nil)
+	premiumDogu.Name = premiumNexus
+
+	installedV2Dogu := &ecosystem.DoguInstallation{
+		Name:             officialNexus,
+		Version:          version3211,
+		InstalledVersion: version3211,
+		ApiVersion:       ecosystem.DoguApiVersionV2,
+	}
+
+	tests := []struct {
+		name      string
+		blueprint *Dogu
+		installed *ecosystem.DoguInstallation
+		want      []Action
+	}{
+		{
+			name:      "upgrade from prerelease to release",
+			blueprint: blueprintDogu("1.0.0", nil, nil),
+			installed: installedDogu("1.0.0-dev.3", nil, nil),
+			want:      []Action{ActionUpgrade},
+		},
+		{
+			name:      "downgrade",
+			blueprint: blueprintDogu("1.0.0", nil, nil),
+			installed: installedDogu("1.1.0", nil, nil),
+			want:      []Action{ActionDowngrade},
+		},
+		{
+			name:      "only build metadata differs, no action",
+			blueprint: blueprintDogu("1.0.0+build.2", nil, nil),
+			installed: installedDogu("1.0.0+build.1", nil, nil),
+			want:      nil,
+		},
+		{
+			name:      "value key added manually in dogu CR is rolled back",
+			blueprint: blueprintDogu("1.0.0", map[string]any{"replicas": float64(2)}, nil),
+			installed: installedDogu("1.0.0", map[string]any{"replicas": float64(2), "manual": true}, nil),
+			want:      []Action{ActionUpdateDoguValues},
+		},
+		{
+			name:      "changed mapped values",
+			blueprint: blueprintDogu("1.0.0", nil, map[string]string{"logLevel": "debug"}),
+			installed: installedDogu("1.0.0", nil, map[string]string{"logLevel": "info"}),
+			want:      []Action{ActionUpdateDoguValues},
+		},
+		{
+			name:      "nil and empty values are equal, no action",
+			blueprint: blueprintDogu("1.0.0", nil, map[string]string{}),
+			installed: installedDogu("1.0.0", map[string]any{}, nil),
+			want:      nil,
+		},
+		{
+			name:      "upgrade and changed values",
+			blueprint: blueprintDogu("1.1.0", map[string]any{"replicas": float64(2)}, nil),
+			installed: installedDogu("1.0.0", map[string]any{"replicas": float64(1)}, nil),
+			want:      []Action{ActionUpgrade, ActionUpdateDoguValues},
+		},
+		{
+			name:      "ignores min volume size and additional mounts",
+			blueprint: doguWithResources,
+			installed: installedDogu("1.0.0", nil, nil),
+			want:      nil,
+		},
+		{
+			name:      "uninstall",
+			blueprint: absentDogu,
+			installed: installedDogu("1.0.0", nil, nil),
+			want:      []Action{ActionUninstall},
+		},
+		{
+			name:      "switch from v3 to v2 is ignored",
+			blueprint: &Dogu{Name: officialNexus, Version: &version3212, ApiVersion: ecosystem.DoguApiVersionV2},
+			installed: installedDogu("1.0.0", nil, nil),
+			want:      nil,
+		},
+		{
+			name:      "migration from v2 to v3 regardless of the version",
+			blueprint: blueprintDogu("0.1.0", map[string]any{"replicas": float64(2)}, nil),
+			installed: installedV2Dogu,
+			want:      []Action{ActionMigrateToV3},
+		},
+		{
+			name:      "migration from v2 to v3 with namespace switch",
+			blueprint: premiumDogu,
+			installed: installedV2Dogu,
+			want:      []Action{ActionSwitchDoguNamespace, ActionMigrateToV3},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			diff := determineDoguDiff(tt.blueprint, tt.installed)
+
+			if tt.want == nil {
+				assert.Nil(t, diff)
+				return
+			}
+			require.NotNil(t, diff)
+			assert.Equal(t, tt.want, diff.NeededActions)
+		})
+	}
 }

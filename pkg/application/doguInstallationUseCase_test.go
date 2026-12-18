@@ -6,7 +6,6 @@ import (
 	"time"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
@@ -17,8 +16,8 @@ import (
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-var version3211, _ = core.ParseVersion("3.2.1-1")
-var version3212, _ = core.ParseVersion("3.2.1-2")
+var version3211 = ecosystem.MustParseDoguVersion("3.2.1-1", ecosystem.DoguApiVersionV2)
+var version3212 = ecosystem.MustParseDoguVersion("3.2.1-2", ecosystem.DoguApiVersionV2)
 
 var postgresqlQualifiedName = cescommons.QualifiedName{
 	Namespace:  "official",
@@ -116,6 +115,172 @@ func TestDoguInstallationUseCase_applyDoguState(t *testing.T) {
 				NeededActions: []domain.Action{domain.ActionInstall},
 			},
 			nil,
+			domain.BlueprintConfiguration{},
+		)
+
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("action install v3 dogu", func(t *testing.T) {
+		version := ecosystem.MustParseDoguVersion("1.0.0-dev.3", ecosystem.DoguApiVersionV3)
+		values := map[string]any{"replicas": float64(2)}
+		mappedValues := map[string]string{"logLevel": "debug"}
+
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().
+			Create(testCtx, &ecosystem.DoguInstallation{
+				Name:         postgresqlQualifiedName,
+				Version:      version,
+				ApiVersion:   ecosystem.DoguApiVersionV3,
+				Values:       values,
+				MappedValues: mappedValues,
+			}).
+			Return(nil)
+
+		sut := NewDoguInstallationUseCase(nil, doguRepoMock, nil, nil, nil)
+
+		// when
+		err := sut.applyDoguState(
+			testCtx,
+			domain.DoguDiff{
+				DoguName: "postgresql",
+				Actual:   domain.DoguDiffState{Absent: true},
+				Expected: domain.DoguDiffState{
+					Namespace:    "official",
+					Version:      &version,
+					ApiVersion:   ecosystem.DoguApiVersionV3,
+					Values:       values,
+					MappedValues: mappedValues,
+				},
+				NeededActions: []domain.Action{domain.ActionInstall},
+			},
+			nil,
+			domain.BlueprintConfiguration{},
+		)
+
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("action upgrade and update values of v3 dogu with a single update", func(t *testing.T) {
+		version100 := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
+		version110 := ecosystem.MustParseDoguVersion("1.1.0", ecosystem.DoguApiVersionV3)
+
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().
+			Update(testCtx, &ecosystem.DoguInstallation{
+				Name:                postgresqlQualifiedName,
+				Version:             version110,
+				InstalledVersion:    version100,
+				ApiVersion:          ecosystem.DoguApiVersionV3,
+				PauseReconciliation: false,
+				Values:              map[string]any{"replicas": float64(2)},
+				MappedValues:        map[string]string{"logLevel": "debug"},
+			}).
+			Return(nil).
+			Once()
+
+		sut := NewDoguInstallationUseCase(nil, doguRepoMock, nil, nil, nil)
+
+		// when
+		err := sut.applyDoguState(
+			testCtx,
+			domain.DoguDiff{
+				DoguName: "postgresql",
+				Expected: domain.DoguDiffState{
+					Namespace:    "official",
+					Version:      &version110,
+					ApiVersion:   ecosystem.DoguApiVersionV3,
+					Values:       map[string]any{"replicas": float64(2)},
+					MappedValues: map[string]string{"logLevel": "debug"},
+				},
+				NeededActions: []domain.Action{domain.ActionUpgrade, domain.ActionUpdateDoguValues},
+			},
+			&ecosystem.DoguInstallation{
+				Name:                postgresqlQualifiedName,
+				Version:             version100,
+				InstalledVersion:    version100,
+				ApiVersion:          ecosystem.DoguApiVersionV3,
+				PauseReconciliation: true,
+				Values:              map[string]any{"replicas": float64(1), "manual": true},
+				MappedValues:        map[string]string{"logLevel": "info"},
+			},
+			domain.BlueprintConfiguration{},
+		)
+
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("action migrate to v3 migrates v2 dogu to v3", func(t *testing.T) {
+		chartVersion := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
+
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().
+			Update(testCtx, &ecosystem.DoguInstallation{
+				Name:                postgresqlQualifiedName,
+				Version:             chartVersion,
+				InstalledVersion:    version3211,
+				ApiVersion:          ecosystem.DoguApiVersionV3,
+				PauseReconciliation: false,
+				Values:              map[string]any{"replicas": float64(2)},
+				MappedValues:        map[string]string{"logLevel": "debug"},
+			}).
+			Return(nil).
+			Once()
+
+		sut := NewDoguInstallationUseCase(nil, doguRepoMock, nil, nil, nil)
+
+		// when
+		err := sut.applyDoguState(
+			testCtx,
+			domain.DoguDiff{
+				DoguName: "postgresql",
+				Expected: domain.DoguDiffState{
+					Namespace:    "official",
+					Version:      &chartVersion,
+					ApiVersion:   ecosystem.DoguApiVersionV3,
+					Values:       map[string]any{"replicas": float64(2)},
+					MappedValues: map[string]string{"logLevel": "debug"},
+				},
+				NeededActions: []domain.Action{domain.ActionMigrateToV3},
+			},
+			&ecosystem.DoguInstallation{
+				Name:                postgresqlQualifiedName,
+				Version:             version3211,
+				InstalledVersion:    version3211,
+				ApiVersion:          ecosystem.DoguApiVersionV2,
+				PauseReconciliation: true,
+			},
+			domain.BlueprintConfiguration{},
+		)
+
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("action uninstall v3 dogu", func(t *testing.T) {
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().
+			Delete(testCtx, cescommons.SimpleName("postgresql")).
+			Return(nil)
+
+		sut := NewDoguInstallationUseCase(nil, doguRepoMock, nil, nil, nil)
+
+		// when
+		err := sut.applyDoguState(
+			testCtx,
+			domain.DoguDiff{
+				DoguName:      "postgresql",
+				Expected:      domain.DoguDiffState{Namespace: "official", Absent: true, ApiVersion: ecosystem.DoguApiVersionV3},
+				NeededActions: []domain.Action{domain.ActionUninstall},
+			},
+			&ecosystem.DoguInstallation{
+				Name:       postgresqlQualifiedName,
+				Version:    ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3),
+				ApiVersion: ecosystem.DoguApiVersionV3,
+			},
 			domain.BlueprintConfiguration{},
 		)
 
@@ -622,7 +787,118 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, dogusNotUpToDate)
 	})
-	t.Run("ignore v3 dogus as they are not managed by blueprint", func(t *testing.T) {
+	t.Run("v3 dogu with installed version different from version is not up to date", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"ldap": {
+				Name:             ldapQualifiedName,
+				ApiVersion:       ecosystem.DoguApiVersionV3,
+				Version:          ecosystem.MustParseDoguVersion("1.1.0", ecosystem.DoguApiVersionV3),
+				InstalledVersion: ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3),
+			},
+		}, nil)
+		globalConfigRepoMock := newMockGlobalConfigRepository(t)
+		globalConfigRepoMock.EXPECT().Get(testCtx).Return(config.GlobalConfig{Config: config.Config{LastUpdated: &timeMay}}, nil)
+
+		useCase := &DoguInstallationUseCase{
+			doguRepo:                doguRepoMock,
+			globalConfigRepo:        globalConfigRepoMock,
+			doguConfigRepo:          newMockDoguConfigRepository(t),
+			sensitiveDoguConfigRepo: newMockSensitiveDoguConfigRepository(t),
+		}
+
+		// when
+		dogusNotUpToDate, err := useCase.CheckDogusUpToDate(testCtx)
+		// then
+		require.NoError(t, err)
+		assert.Equal(t, []cescommons.SimpleName{ldapQualifiedName.SimpleName}, dogusNotUpToDate)
+	})
+	t.Run("v3 dogu without installed version is not up to date", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"ldap": {
+				Name:       ldapQualifiedName,
+				ApiVersion: ecosystem.DoguApiVersionV3,
+				Version:    ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3),
+			},
+		}, nil)
+		globalConfigRepoMock := newMockGlobalConfigRepository(t)
+		globalConfigRepoMock.EXPECT().Get(testCtx).Return(config.GlobalConfig{Config: config.Config{LastUpdated: &timeMay}}, nil)
+
+		useCase := &DoguInstallationUseCase{
+			doguRepo:                doguRepoMock,
+			globalConfigRepo:        globalConfigRepoMock,
+			doguConfigRepo:          newMockDoguConfigRepository(t),
+			sensitiveDoguConfigRepo: newMockSensitiveDoguConfigRepository(t),
+		}
+
+		// when
+		dogusNotUpToDate, err := useCase.CheckDogusUpToDate(testCtx)
+		// then
+		require.NoError(t, err)
+		assert.Equal(t, []cescommons.SimpleName{ldapQualifiedName.SimpleName}, dogusNotUpToDate)
+	})
+	t.Run("v3 dogu with same version is up to date without loading dogu config", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"ldap": {
+				Name:             ldapQualifiedName,
+				ApiVersion:       ecosystem.DoguApiVersionV3,
+				Version:          ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3),
+				InstalledVersion: ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3),
+				// started before the config changed, which would not be up to date for a v2 dogu
+				StartedAt: timeMay,
+			},
+		}, nil)
+		globalConfigRepoMock := newMockGlobalConfigRepository(t)
+		globalConfigRepoMock.EXPECT().Get(testCtx).Return(config.GlobalConfig{Config: config.Config{LastUpdated: &timeJuly}}, nil)
+
+		useCase := &DoguInstallationUseCase{
+			doguRepo:         doguRepoMock,
+			globalConfigRepo: globalConfigRepoMock,
+			// no expectations: v3 dogus have no v2 config maps
+			doguConfigRepo:          newMockDoguConfigRepository(t),
+			sensitiveDoguConfigRepo: newMockSensitiveDoguConfigRepository(t),
+		}
+
+		// when
+		dogusNotUpToDate, err := useCase.CheckDogusUpToDate(testCtx)
+		// then
+		require.NoError(t, err)
+		require.Empty(t, dogusNotUpToDate)
+	})
+	t.Run("v3 dogu with build metadata only in version is up to date", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"ldap": {
+				Name:       ldapQualifiedName,
+				ApiVersion: ecosystem.DoguApiVersionV3,
+				Version:    ecosystem.MustParseDoguVersion("1.0.0-dev.3+abc", ecosystem.DoguApiVersionV3),
+				// the dogu-operator sets the chart version without build metadata
+				InstalledVersion: ecosystem.MustParseDoguVersion("1.0.0-dev.3", ecosystem.DoguApiVersionV3),
+			},
+		}, nil)
+		globalConfigRepoMock := newMockGlobalConfigRepository(t)
+		globalConfigRepoMock.EXPECT().Get(testCtx).Return(config.GlobalConfig{Config: config.Config{LastUpdated: &timeMay}}, nil)
+
+		useCase := &DoguInstallationUseCase{
+			doguRepo:                doguRepoMock,
+			globalConfigRepo:        globalConfigRepoMock,
+			doguConfigRepo:          newMockDoguConfigRepository(t),
+			sensitiveDoguConfigRepo: newMockSensitiveDoguConfigRepository(t),
+		}
+
+		// when
+		dogusNotUpToDate, err := useCase.CheckDogusUpToDate(testCtx)
+		// then
+		require.NoError(t, err)
+		require.Empty(t, dogusNotUpToDate)
+	})
+	t.Run("mixed v2 and v3 dogus", func(t *testing.T) {
 		// given
 		doguRepoMock := newMockDoguInstallationRepository(t)
 		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
@@ -632,11 +908,17 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 				InstalledVersion: version3211,
 				StartedAt:        timeJuly,
 			},
-			// v3 dogus are parsed without versions and their config cannot be loaded via the v2 config map name
 			"ldap": {
-				Name:   ldapQualifiedName,
-				IsV3:   true,
-				Health: ecosystem.AvailableHealthStatus,
+				Name:             ldapQualifiedName,
+				ApiVersion:       ecosystem.DoguApiVersionV3,
+				Version:          ecosystem.MustParseDoguVersion("1.1.0", ecosystem.DoguApiVersionV3),
+				InstalledVersion: ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3),
+			},
+			"redmine": {
+				Name:             redmineQualifiedDoguName,
+				ApiVersion:       ecosystem.DoguApiVersionV3,
+				Version:          ecosystem.MustParseDoguVersion("2.0.0", ecosystem.DoguApiVersionV3),
+				InstalledVersion: ecosystem.MustParseDoguVersion("2.0.0", ecosystem.DoguApiVersionV3),
 			},
 		}, nil)
 
@@ -646,6 +928,7 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 			DoguName: postgresqlQualifiedName.SimpleName,
 			Config:   config.Config{LastUpdated: &timeJune},
 		}
+		// config is only loaded for the v2 dogu
 		doguConfigRepoMock := newMockDoguConfigRepository(t)
 		doguConfigRepoMock.EXPECT().Get(testCtx, postgresqlQualifiedName.SimpleName).Return(postgresDoguConf, nil)
 		sensitveDoguConfigRepoMock := newMockSensitiveDoguConfigRepository(t)
@@ -662,7 +945,7 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 		dogusNotUpToDate, err := useCase.CheckDogusUpToDate(testCtx)
 		// then
 		require.NoError(t, err)
-		require.Empty(t, dogusNotUpToDate)
+		assert.Equal(t, []cescommons.SimpleName{ldapQualifiedName.SimpleName}, dogusNotUpToDate)
 	})
 	t.Run("version is not up to date", func(t *testing.T) {
 		// given
@@ -1015,11 +1298,11 @@ func TestDoguInstallationUseCase_CheckDoguHealth(t *testing.T) {
 		doguRepoMock := newMockDoguInstallationRepository(t)
 		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
 			"postgresql": {Name: postgresqlQualifiedName, Health: ecosystem.AvailableHealthStatus},
-			"ldap":       {Name: ldapQualifiedName, IsV3: true, Health: ecosystem.AvailableHealthStatus},
+			"ldap":       {Name: ldapQualifiedName, ApiVersion: ecosystem.DoguApiVersionV3, Health: ecosystem.AvailableHealthStatus},
 			"redmine":    {Name: redmineQualifiedName, Health: ecosystem.UnavailableHealthStatus},
-			"cas":        {Name: casQualifiedName, IsV3: true, Health: ecosystem.UnavailableHealthStatus},
+			"cas":        {Name: casQualifiedName, ApiVersion: ecosystem.DoguApiVersionV3, Health: ecosystem.UnavailableHealthStatus},
 			"scm":        {Name: scmQualifiedName, Health: ecosystem.PendingHealthStatus},
-			"jenkins":    {Name: jenkinsQualifiedName, IsV3: true, Health: ecosystem.PendingHealthStatus},
+			"jenkins":    {Name: jenkinsQualifiedName, ApiVersion: ecosystem.DoguApiVersionV3, Health: ecosystem.PendingHealthStatus},
 		}, nil)
 		sut := &DoguInstallationUseCase{doguRepo: doguRepoMock}
 
@@ -1041,7 +1324,7 @@ func TestDoguInstallationUseCase_CheckDoguHealth(t *testing.T) {
 		doguRepoMock := newMockDoguInstallationRepository(t)
 		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
 			"postgresql": {Name: postgresqlQualifiedName, Health: ecosystem.AvailableHealthStatus},
-			"ldap":       {Name: ldapQualifiedName, IsV3: true, Health: ecosystem.AvailableHealthStatus},
+			"ldap":       {Name: ldapQualifiedName, ApiVersion: ecosystem.DoguApiVersionV3, Health: ecosystem.AvailableHealthStatus},
 		}, nil)
 		sut := &DoguInstallationUseCase{doguRepo: doguRepoMock}
 

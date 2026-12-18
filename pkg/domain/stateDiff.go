@@ -32,6 +32,10 @@ const (
 	ActionUpdateDoguResourceMinVolumeSize = bpv3.DoguActionUpdateResourceMinVolumeSize
 	// ActionUpdateAdditionalMounts means the additional mounts should be updated for the dogu
 	ActionUpdateAdditionalMounts = bpv3.DoguActionUpdateAdditionalMounts
+	// ActionUpdateDoguValues means the values or mapped values of a v3 dogu need to be updated
+	ActionUpdateDoguValues = bpv3.DoguActionUpdateDoguValues
+	// ActionMigrateToV3 means an installed v2 dogu needs to be migrated to v3.
+	ActionMigrateToV3 Action = "migrate to v3"
 )
 
 func (diff StateDiff) HasChanges() bool {

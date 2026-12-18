@@ -4,11 +4,12 @@ import (
 	"testing"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/stretchr/testify/require"
+
+	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 )
 
-var version3_2_1_0, _ = core.ParseVersion("3.2.1-0")
+var version3_2_1_0 = ecosystem.MustParseDoguVersion("3.2.1-0", ecosystem.DoguApiVersionV2)
 
 var (
 	officialNamespace = cescommons.Namespace("official")
@@ -20,9 +21,9 @@ var (
 
 func Test_Validate(t *testing.T) {
 	dogus := []MaskDogu{
-		{Name: officialDogu1, Version: version3_2_1_0, Absent: true},
+		{Name: officialDogu1, Version: &version3_2_1_0, Absent: true},
 		{Name: officialDogu2, Absent: true},
-		{Name: officialDogu3, Version: version3_2_1_0, Absent: false},
+		{Name: officialDogu3, Version: &version3_2_1_0, Absent: false},
 	}
 	blueprintMask := BlueprintMask{
 		Dogus: dogus,

@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"golang.org/x/exp/maps"
 )
@@ -33,12 +32,23 @@ type DoguDiff struct {
 // DoguDiffState contains all fields to make a diff for dogus in respect to another DoguDiffState.
 type DoguDiffState struct {
 	Namespace        cescommons.Namespace
-	Version          *core.Version
-	InstalledVersion *core.Version
+	Version          *ecosystem.DoguVersion
+	InstalledVersion *ecosystem.DoguVersion
 	Absent           bool
 	MinVolumeSize    *ecosystem.VolumeSize
 	StorageClassName *string
 	AdditionalMounts []ecosystem.AdditionalMount
+	// ApiVersion defines whether the dogu is a v2 dogu or a helm-chart based v3 dogu.
+	ApiVersion ecosystem.DoguApiVersion
+	// Values are the free chart values of a v3 dogu.
+	Values map[string]any
+	// MappedValues are the meta values of a v3 dogu.
+	MappedValues map[string]string
+}
+
+// IsV3 returns true if the dogu is a helm-chart based v3 dogu.
+func (diff DoguDiffState) IsV3() bool {
+	return diff.ApiVersion == ecosystem.DoguApiVersionV3
 }
 
 func (diff DoguDiff) HasChanges() bool {
@@ -59,8 +69,9 @@ func (diff *DoguDiff) String() string {
 // String returns a string representation of the DoguDiffState.
 func (diff *DoguDiffState) String() string {
 	return fmt.Sprintf(
-		"{Version: %q, Namespace: %q, Absent: %t}",
+		"{Version: %q, ApiVersion: %q, Namespace: %q, Absent: %t}",
 		diff.getSafeVersionString(),
+		diff.ApiVersion,
 		diff.Namespace,
 		diff.Absent,
 	)
@@ -122,6 +133,9 @@ func determineDoguDiff(blueprintDogu *Dogu, installedDogu *ecosystem.DoguInstall
 			MinVolumeSize:    installedDogu.MinVolumeSize,
 			StorageClassName: installedDogu.StorageClassName,
 			AdditionalMounts: installedDogu.AdditionalMounts,
+			ApiVersion:       installedDogu.ApiVersion,
+			Values:           installedDogu.Values,
+			MappedValues:     installedDogu.MappedValues,
 		}
 	}
 
@@ -136,6 +150,9 @@ func determineDoguDiff(blueprintDogu *Dogu, installedDogu *ecosystem.DoguInstall
 			MinVolumeSize:    blueprintDogu.MinVolumeSize,
 			StorageClassName: blueprintDogu.StorageClassName,
 			AdditionalMounts: blueprintDogu.AdditionalMounts,
+			ApiVersion:       blueprintDogu.ApiVersion,
+			Values:           blueprintDogu.Values,
+			MappedValues:     blueprintDogu.MappedValues,
 		}
 	}
 
@@ -170,23 +187,82 @@ func getNeededDoguActions(expected DoguDiffState, actual DoguDiffState) []Action
 }
 
 func getActionsForPresentDoguDiffs(expected DoguDiffState, actual DoguDiffState) []Action {
-	var neededActions []Action
-	if expected.Namespace != actual.Namespace {
-		neededActions = append(neededActions, ActionSwitchDoguNamespace)
+	if expected.IsV3() && !actual.IsV3() {
+		return getActionsForV2ToV3Migration(expected, actual)
 	}
 
+	if !expected.IsV3() && actual.IsV3() {
+		// A switch from v3 back to v2 is not supported. The dynamic validation rejects such blueprints
+		// before the state diff is determined. We create no actions here to never patch a dogu CR with the wrong api.
+		return nil
+	}
+
+	if expected.IsV3() {
+		return getActionsForPresentV3DoguDiffs(expected, actual)
+	}
+
+	return getActionsForPresentV2DoguDiffs(expected, actual)
+}
+
+func getActionsForPresentV2DoguDiffs(expected DoguDiffState, actual DoguDiffState) []Action {
+	var neededActions []Action
+	neededActions = appendActionForNamespace(neededActions, expected.Namespace, actual.Namespace)
 	neededActions = appendActionForMinVolumeSize(neededActions, expected.MinVolumeSize, actual.MinVolumeSize)
 	neededActions = appendActionForAdditionalMounts(neededActions, expected.AdditionalMounts, actual.AdditionalMounts)
+	neededActions = appendActionForVersion(neededActions, expected.Version, actual.Version)
 
-	if expected.Version != nil && actual.Version != nil && expected.Version.IsNewerThan(*actual.Version) {
-		neededActions = append(neededActions, ActionUpgrade)
-	} else if expected.Version != nil && actual.Version.IsNewerThan(*expected.Version) {
-		// if downgrades are allowed is not important here.
-		// Downgrades can be rejected later, so forcing downgrades via a flag can be implemented without changing this code here.
-		neededActions = append(neededActions, ActionDowngrade)
+	return neededActions
+}
+
+// getActionsForPresentV3DoguDiffs determines the actions for v3 dogus. They are configured via values only,
+// so the resource config and additional mounts are not compared.
+func getActionsForPresentV3DoguDiffs(expected DoguDiffState, actual DoguDiffState) []Action {
+	var neededActions []Action
+	neededActions = appendActionForNamespace(neededActions, expected.Namespace, actual.Namespace)
+	neededActions = appendActionForVersion(neededActions, expected.Version, actual.Version)
+
+	if !valuesEqual(expected.Values, actual.Values) || !mappedValuesEqual(expected.MappedValues, actual.MappedValues) {
+		neededActions = append(neededActions, ActionUpdateDoguValues)
 	}
 
 	return neededActions
+}
+
+// getActionsForV2ToV3Migration determines the actions to migrate an installed v2 dogu to v3.
+// The dogu-operator does the migration itself as soon as the dogu CR is switched to v3.
+// Versions are not compared, as v2 versions and chart versions cannot be compared.
+// Values are not compared, as a v2 dogu has none and the migration sets them anyway.
+func getActionsForV2ToV3Migration(expected DoguDiffState, actual DoguDiffState) []Action {
+	var neededActions []Action
+	neededActions = appendActionForNamespace(neededActions, expected.Namespace, actual.Namespace)
+
+	return append(neededActions, ActionMigrateToV3)
+}
+
+func appendActionForNamespace(actions []Action, expectedNamespace cescommons.Namespace, actualNamespace cescommons.Namespace) []Action {
+	if expectedNamespace != actualNamespace {
+		return append(actions, ActionSwitchDoguNamespace)
+	}
+
+	return actions
+}
+
+func appendActionForVersion(actions []Action, expectedVersion *ecosystem.DoguVersion, actualVersion *ecosystem.DoguVersion) []Action {
+	if expectedVersion == nil || actualVersion == nil {
+		return actions
+	}
+
+	if expectedVersion.IsNewerThan(*actualVersion) {
+		return append(actions, ActionUpgrade)
+	}
+
+	if actualVersion.IsNewerThan(*expectedVersion) {
+		// if downgrades are allowed is not important here.
+		// Downgrades can be rejected later, so forcing downgrades via a flag can be implemented without changing this code here.
+		return append(actions, ActionDowngrade)
+	}
+
+	return actions
 }
 
 func appendActionForMinVolumeSize(actions []Action, expectedSize *ecosystem.VolumeSize, actualSize *ecosystem.VolumeSize) []Action {

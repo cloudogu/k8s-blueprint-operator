@@ -28,6 +28,7 @@ func (blueprint *Blueprint) Validate() error {
 		blueprint.validateDogus(),
 		blueprint.validateDoguUniqueness(),
 		blueprint.validateConfig(),
+		blueprint.validateNoConfigForV3Dogus(),
 	}
 
 	err := errors.Join(errorList...)
@@ -54,4 +55,20 @@ func (blueprint *Blueprint) validateDoguUniqueness() error {
 
 func (blueprint *Blueprint) validateConfig() error {
 	return blueprint.Config.validate()
+}
+
+// validateNoConfigForV3Dogus ensures that there is no dogu config, sensitive or not, for V3 dogus.
+// V3 dogus are configured via values and mappedValues instead.
+func (blueprint *Blueprint) validateNoConfigForV3Dogus() error {
+	var errorList []error
+	for _, dogu := range blueprint.Dogus {
+		if dogu.IsV3() && len(blueprint.Config.Dogus[dogu.Name.SimpleName]) > 0 {
+			errorList = append(errorList, fmt.Errorf(
+				"config for dogu %q is not allowed as it is a V3 dogu; configure it via values or mappedValues",
+				dogu.Name.SimpleName,
+			))
+		}
+	}
+
+	return errors.Join(errorList...)
 }

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	crd "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/common"
@@ -253,13 +252,8 @@ func TestConvertToDTO(t *testing.T) {
 	}
 }
 
-func mustParseVersion(raw string) core.Version {
-	version, err := core.ParseVersion(raw)
-	if err != nil {
-		panic(err)
-	}
-
-	return version
+func mustParseVersion(raw string) ecosystem.DoguVersion {
+	return ecosystem.MustParseDoguVersion(raw, ecosystem.DoguApiVersionV2)
 }
 
 func TestConvertToStateDiffDTO(t *testing.T) {

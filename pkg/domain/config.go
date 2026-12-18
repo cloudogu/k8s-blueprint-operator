@@ -151,18 +151,6 @@ func (config Config) GetDogusWithChangedSensitiveConfig() []cescommons.SimpleNam
 	return config.getDogusWithChangedConfigBySenisitivity(true)
 }
 
-// GetDogusWithAnyChangedConfig returns a list of dogus for which possible config changes are needed,
-// regardless of whether the config is sensitive or not.
-func (config Config) GetDogusWithAnyChangedConfig() []cescommons.SimpleName {
-	var dogus []cescommons.SimpleName
-	for dogu, doguConfig := range config.Dogus {
-		if len(doguConfig) > 0 {
-			dogus = append(dogus, dogu)
-		}
-	}
-	return dogus
-}
-
 func (config Config) getDogusWithChangedConfigBySenisitivity(isSensitive bool) []cescommons.SimpleName {
 	var dogus []cescommons.SimpleName
 	for dogu, doguConfig := range config.Dogus {

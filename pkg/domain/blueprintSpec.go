@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	bpv3 "github.com/cloudogu/k8s-blueprint-lib/v3/api/v3"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/common"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
@@ -209,19 +208,12 @@ func (spec *BlueprintSpec) calculateEffectiveDogus() ([]Dogu, error) {
 }
 
 func (spec *BlueprintSpec) calculateEffectiveDogu(dogu Dogu) (Dogu, error) {
-	effectiveDogu := Dogu{
-		Name:             dogu.Name,
-		Version:          dogu.Version,
-		Absent:           dogu.Absent,
-		MinVolumeSize:    dogu.MinVolumeSize,
-		StorageClassName: dogu.StorageClassName,
-		AdditionalMounts: dogu.AdditionalMounts,
-	}
+	// copy all fields; the mask only overrides version, namespace and absent
+	effectiveDogu := dogu
 	maskDogu, noMaskDoguErr := spec.BlueprintMask.FindDoguByName(dogu.Name.SimpleName)
 	if noMaskDoguErr == nil {
-		emptyVersion := core.Version{}
-		if maskDogu.Version != emptyVersion {
-			effectiveDogu.Version = &maskDogu.Version
+		if maskDogu.Version != nil {
+			effectiveDogu.Version = maskDogu.Version
 		}
 		if maskDogu.Name.Namespace != dogu.Name.Namespace {
 			if spec.Config.AllowDoguNamespaceSwitch {

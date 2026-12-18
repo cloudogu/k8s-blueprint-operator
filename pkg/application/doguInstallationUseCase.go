@@ -70,14 +70,15 @@ func (useCase *DoguInstallationUseCase) CheckDogusUpToDate(ctx context.Context) 
 	var dogusNotUpToDate []cescommons.SimpleName
 
 	for doguName, dogu := range installedDogus {
-		if dogu.IsV3 {
-			// v3 dogus are not managed by blueprint, and their config cannot be loaded via the v2 config map name
-			continue
-		}
-
 		versionUpToDate := dogu.IsVersionUpToDate()
 		if !versionUpToDate {
 			dogusNotUpToDate = append(dogusNotUpToDate, doguName)
+			continue
+		}
+
+		if dogu.IsV3() {
+			// A v3 dogu is up to date once its version is (the dogu-operator sets the rolled out chart version).
+			// Config is not checked (v3 dogus have no v2 config maps), nor are the values (no reliable rollout signal).
 			continue
 		}
 
@@ -144,14 +145,7 @@ func (useCase *DoguInstallationUseCase) applyDoguState(
 		switch action {
 		case domain.ActionInstall:
 			logger.Info("install dogu")
-			newDogu := ecosystem.InstallDogu(
-				cescommons.QualifiedName{Namespace: doguDiff.Expected.Namespace, SimpleName: doguDiff.DoguName},
-				doguDiff.Expected.Version,
-				doguDiff.Expected.MinVolumeSize,
-				doguDiff.Expected.StorageClassName,
-				doguDiff.Expected.AdditionalMounts,
-			)
-			return useCase.doguRepo.Create(ctx, newDogu)
+			return useCase.doguRepo.Create(ctx, newDoguInstallation(doguDiff))
 		case domain.ActionUninstall:
 			if doguInstallation == nil {
 				return &domainservice.NotFoundError{Message: fmt.Sprintf("dogu %q not found", doguDiff.DoguName)}
@@ -160,6 +154,10 @@ func (useCase *DoguInstallationUseCase) applyDoguState(
 			return useCase.doguRepo.Delete(ctx, doguInstallation.Name.SimpleName)
 		case domain.ActionUpgrade:
 			doguInstallation.Upgrade(doguDiff.Expected.Version)
+			continue
+		case domain.ActionMigrateToV3:
+			logger.Info("migrate dogu from v2 to v3")
+			doguInstallation.MigrateToV3(doguDiff.Expected.Version, doguDiff.Expected.Values, doguDiff.Expected.MappedValues)
 			continue
 		case domain.ActionDowngrade:
 			logger.Info("downgrade dogu")
@@ -182,6 +180,10 @@ func (useCase *DoguInstallationUseCase) applyDoguState(
 			logger.Info("update additional mounts")
 			doguInstallation.UpdateAdditionalMounts(doguDiff.Expected.AdditionalMounts)
 			continue
+		case domain.ActionUpdateDoguValues:
+			logger.Info("update values of dogu")
+			doguInstallation.UpdateValues(doguDiff.Expected.Values, doguDiff.Expected.MappedValues)
+			continue
 		default:
 			return fmt.Errorf("cannot perform unknown action %q for dogu %q", action, doguDiff.DoguName)
 		}
@@ -196,4 +198,24 @@ func (useCase *DoguInstallationUseCase) applyDoguState(
 	}
 
 	return nil
+}
+
+func newDoguInstallation(doguDiff domain.DoguDiff) *ecosystem.DoguInstallation {
+	name := cescommons.QualifiedName{Namespace: doguDiff.Expected.Namespace, SimpleName: doguDiff.DoguName}
+	if doguDiff.Expected.IsV3() {
+		return ecosystem.InstallV3Dogu(
+			name,
+			doguDiff.Expected.Version,
+			doguDiff.Expected.Values,
+			doguDiff.Expected.MappedValues,
+		)
+	}
+
+	return ecosystem.InstallDogu(
+		name,
+		doguDiff.Expected.Version,
+		doguDiff.Expected.MinVolumeSize,
+		doguDiff.Expected.StorageClassName,
+		doguDiff.Expected.AdditionalMounts,
+	)
 }

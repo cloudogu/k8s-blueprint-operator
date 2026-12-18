@@ -1,13 +1,13 @@
 module github.com/cloudogu/k8s-blueprint-operator/v2
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/cloudogu/ces-commons-lib v0.3.0
 	github.com/cloudogu/cesapp-lib v0.19.0
 	github.com/cloudogu/k8s-backup-lib v1.12.0
-	github.com/cloudogu/k8s-blueprint-lib/v3 v3.2.0
+	github.com/cloudogu/k8s-blueprint-lib/v3 v3.3.0
 	github.com/cloudogu/k8s-debug-mode-cr-lib v1.1.0
 	github.com/cloudogu/k8s-dogu-lib/v3 v3.7.0
 	github.com/cloudogu/k8s-registry-lib v1.0.0
@@ -19,6 +19,7 @@ require (
 	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf
 	golang.org/x/net v0.65.0
 	k8s.io/api v0.37.4
+	k8s.io/apiextensions-apiserver v0.37.4
 	k8s.io/apimachinery v0.37.4
 	k8s.io/client-go v0.37.4
 	k8s.io/utils v0.0.0-20261209134722-0fdc4ec4e9cd
@@ -85,7 +86,6 @@ require (
 	gopkg.in/evanphx/json-patch.v4 v4.13.0 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-	k8s.io/apiextensions-apiserver v0.37.0 // indirect
 	k8s.io/klog/v2 v2.140.0 // indirect
 	k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad // indirect
 	sigs.k8s.io/cluster-api v1.12.3 // indirect

@@ -12,13 +12,9 @@ import (
 
 func loadDoguSpecifications(ctx context.Context, remoteDoguRegistry RemoteDoguRegistry, wantedDogus []domain.Dogu) (map[cescommons.QualifiedName]*core.Dogu, error) {
 	dogusToLoad := util.Map(wantedDogus, func(dogu domain.Dogu) cescommons.QualifiedVersion {
-		doguVersion := core.Version{}
-		if dogu.Version != nil {
-			doguVersion = *dogu.Version
-		}
 		return cescommons.QualifiedVersion{
 			Name:    dogu.Name,
-			Version: doguVersion,
+			Version: coreVersionOf(dogu),
 		}
 	})
 	doguSpecsOfWantedDogus, err := remoteDoguRegistry.GetDogus(ctx, dogusToLoad)
@@ -31,4 +27,14 @@ func loadDoguSpecifications(ctx context.Context, remoteDoguRegistry RemoteDoguRe
 		}
 	}
 	return doguSpecsOfWantedDogus, nil
+}
+
+// coreVersionOf returns the version of a v2 dogu in the format of dogu.json.
+// It returns an empty core.Version if the dogu has no version or is not a v2 dogu.
+func coreVersionOf(dogu domain.Dogu) core.Version {
+	if dogu.Version == nil {
+		return core.Version{}
+	}
+	coreVersion, _ := dogu.Version.CoreVersion()
+	return coreVersion
 }

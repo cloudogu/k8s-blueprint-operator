@@ -5,7 +5,6 @@ import (
 	"time"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -13,9 +12,9 @@ import (
 )
 
 var (
-	version1231, _ = core.ParseVersion("1.2.3-1")
-	version1232, _ = core.ParseVersion("1.2.3-2")
-	subfolder      = "different_subfolder"
+	version1231 = MustParseDoguVersion("1.2.3-1", DoguApiVersionV2)
+	version1232 = MustParseDoguVersion("1.2.3-2", DoguApiVersionV2)
+	subfolder   = "different_subfolder"
 )
 
 func TestInstallDogu(t *testing.T) {
@@ -38,6 +37,7 @@ func TestInstallDogu(t *testing.T) {
 	assert.Equal(t, &DoguInstallation{
 		Name:             postgresqlQualifiedName,
 		Version:          version1231,
+		ApiVersion:       DoguApiVersionV2,
 		UpgradeConfig:    UpgradeConfig{AllowNamespaceSwitch: false},
 		MinVolumeSize:    &volumeSize,
 		StorageClassName: &storageClassName,
@@ -137,8 +137,8 @@ func TestDoguInstallation_UpdateMinVolumeSize(t *testing.T) {
 
 func TestDoguInstallation_IsVersionUpToDate(t *testing.T) {
 	type fields struct {
-		Version          core.Version
-		InstalledVersion core.Version
+		Version          DoguVersion
+		InstalledVersion DoguVersion
 	}
 	tests := []struct {
 		name   string
@@ -165,7 +165,7 @@ func TestDoguInstallation_IsVersionUpToDate(t *testing.T) {
 			name: "Installed version empty is not up to date",
 			fields: fields{
 				Version:          version1232,
-				InstalledVersion: core.Version{},
+				InstalledVersion: DoguVersion{},
 			},
 			want: false,
 		},
@@ -299,5 +299,83 @@ func TestDoguInstallation_IsConfigUpToDate(t *testing.T) {
 func TestInstallDogu_IsNotV3(t *testing.T) {
 	dogu := InstallDogu(postgresqlQualifiedName, nil, nil, nil, nil)
 
-	assert.False(t, dogu.IsV3)
+	assert.Equal(t, DoguApiVersionV2, dogu.ApiVersion)
+	assert.False(t, dogu.IsV3())
+}
+
+func TestInstallV3Dogu(t *testing.T) {
+	version := MustParseDoguVersion("1.0.0-dev.3+abc", DoguApiVersionV3)
+	values := map[string]any{"replicas": float64(2)}
+	mappedValues := map[string]string{"logLevel": "debug"}
+
+	dogu := InstallV3Dogu(postgresqlQualifiedName, &version, values, mappedValues)
+
+	assert.Equal(t, &DoguInstallation{
+		Name:          postgresqlQualifiedName,
+		Version:       version,
+		ApiVersion:    DoguApiVersionV3,
+		UpgradeConfig: UpgradeConfig{AllowNamespaceSwitch: false},
+		Values:        values,
+		MappedValues:  mappedValues,
+	}, dogu)
+	assert.True(t, dogu.IsV3())
+}
+
+func TestInstallV3Dogu_withoutVersion(t *testing.T) {
+	dogu := InstallV3Dogu(postgresqlQualifiedName, nil, nil, nil)
+
+	assert.Equal(t, DoguVersion{}, dogu.Version)
+	assert.True(t, dogu.IsV3())
+}
+
+func TestDoguInstallation_IsV3(t *testing.T) {
+	assert.True(t, (&DoguInstallation{ApiVersion: DoguApiVersionV3}).IsV3())
+	assert.False(t, (&DoguInstallation{ApiVersion: DoguApiVersionV2}).IsV3())
+	assert.False(t, (&DoguInstallation{}).IsV3())
+}
+
+func TestDoguInstallation_UpdateValues(t *testing.T) {
+	dogu := &DoguInstallation{
+		ApiVersion:   DoguApiVersionV3,
+		Values:       map[string]any{"old": "value", "manual": "drift"},
+		MappedValues: map[string]string{"old": "value"},
+	}
+	newValues := map[string]any{"new": "value"}
+	newMappedValues := map[string]string{"new": "value"}
+
+	dogu.UpdateValues(newValues, newMappedValues)
+
+	assert.Equal(t, newValues, dogu.Values)
+	assert.Equal(t, newMappedValues, dogu.MappedValues)
+
+	dogu.UpdateValues(nil, nil)
+
+	assert.Nil(t, dogu.Values)
+	assert.Nil(t, dogu.MappedValues)
+}
+
+func TestDoguInstallation_MigrateToV3(t *testing.T) {
+	volumeSize := resource.MustParse("2Gi")
+	chartVersion := MustParseDoguVersion("1.0.0", DoguApiVersionV3)
+	dogu := &DoguInstallation{
+		Name:             postgresqlQualifiedName,
+		Version:          version1231,
+		InstalledVersion: version1231,
+		ApiVersion:       DoguApiVersionV2,
+		UpgradeConfig:    UpgradeConfig{AllowNamespaceSwitch: true},
+		MinVolumeSize:    &volumeSize,
+	}
+
+	dogu.MigrateToV3(&chartVersion, map[string]any{"replicas": float64(2)}, map[string]string{"logLevel": "debug"})
+
+	assert.Equal(t, &DoguInstallation{
+		Name:             postgresqlQualifiedName,
+		Version:          chartVersion,
+		InstalledVersion: version1231,
+		ApiVersion:       DoguApiVersionV3,
+		UpgradeConfig:    UpgradeConfig{AllowNamespaceSwitch: false},
+		MinVolumeSize:    &volumeSize,
+		Values:           map[string]any{"replicas": float64(2)},
+		MappedValues:     map[string]string{"logLevel": "debug"},
+	}, dogu)
 }

@@ -31,6 +31,11 @@ func (useCase *ValidateStorageClassDomainUseCase) ValidateDoguStorageClass(ctx c
 
 	var errs []error
 	for _, wantedDogu := range effectiveBlueprint.GetWantedDogus() {
+		// v3 dogus cannot set a storage class.
+		if wantedDogu.IsV3() {
+			continue
+		}
+
 		installedDogu, exists := installedDogus[wantedDogu.Name.SimpleName]
 		if exists && !equalPtr(installedDogu.StorageClassName, wantedDogu.StorageClassName) {
 			errs = append(errs,

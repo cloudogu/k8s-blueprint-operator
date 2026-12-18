@@ -46,11 +46,72 @@ Ein Dogu kann folgende Felder beinhalten:
 
 * Bei `absent=true` optional. Sonst is die Version ein Pflichtfeld.
 * Datentyp: string
-* Inhalt: Gibt die Version des Dogus an.
-* Beispiel: `version: "12.15-2"`
+* Inhalt: Gibt die Version des Dogus an. Das Format hängt von der `doguApiVersion` ab:
+  * v2: die Dogu-Version im Format `X.Y.Z-N`, z.B. `12.15-2`.
+  * v3: die Chart-Version im Semver-Format, z.B. `1.2.0`. Dev- und Prerelease-Versionen wie `0.0.1-dev.3` oder `1.0.0-rc.1` sind erlaubt.
+    Build-Metadaten (`+...`) werden beim Vergleich ignoriert, `1.0.0-dev.3+abc` gilt also als gleich zu `1.0.0-dev.3`.
+* Beispiel (v2): `version: "12.15-2"`
+* Beispiel (v3): `version: "1.0.0-dev.3"`
 
+> Downgrades sind nicht erlaubt, weder für v2- noch für v3-Dogus.
+
+#### DoguApiVersion
+
+* Optional
+* Datentyp: Enum <v2; v3>
+* Standardwert: `v2`
+* Inhalt: Gibt an, ob das Dogu ein v2-Dogu oder ein Helm-Chart-basiertes v3-Dogu ist.
+  Die `doguApiVersion` bestimmt das Format von `version` und wie das Dogu konfiguriert wird:
+  * v2-Dogus werden über `platformConfig` und `config.dogus` konfiguriert.
+  * v3-Dogus werden über `values` und `mappedValues` konfiguriert.
+* Beispiel: `doguApiVersion: v3`
+
+> Um ein installiertes v2-Dogu auf v3 zu migrieren, wird es im Blueprint mit `doguApiVersion: v3` und der Chart-Version angegeben.
+> Die Migration selbst führt der Dogu-Operator durch.
+> Bis dahin zeigt der Blueprint-Status für dieses Dogu `migrate to v3` unter `neededActions`.
+> Ein v3-Dogu lässt sich nicht zurück auf v2 umstellen.
+> Ein `absent`-Eintrag muss dieselbe `doguApiVersion` haben wie das installierte Dogu.
+
+#### Values
+
+* Optional, nur für v3-Dogus erlaubt
+* Datentyp: object
+* Inhalt: Überschreibt Werte des Helm-Charts des Dogus (`values.yaml`). Die Struktur gibt das Chart vor.
+* Beispiel:
+```
+dogus:
+  - name: "official/redmine"
+    doguApiVersion: v3
+    version: "1.2.3"
+    values:
+      resources:
+        limits:
+          memory: "512Mi"
+```
+
+#### MappedValues
+
+* Optional, nur für v3-Dogus erlaubt
+* Datentyp: map[string]string
+* Inhalt: Setzt Meta-Werte, die das Dogu auf Werte seines Helm-Charts abbildet, z.B. ein Log-Level für alle Container.
+  Welche Schlüssel es gibt, legt das Dogu fest.
+* Beispiel:
+```
+dogus:
+  - name: "official/redmine"
+    doguApiVersion: v3
+    version: "1.2.3"
+    mappedValues:
+      mainLogLevel: "debug"
+```
+
+> Das Blueprint bestimmt `values` und `mappedValues` eines v3-Dogus vollständig.
+> Fehlen sie im Blueprint, werden sie in der Dogu-CR geleert.
+> Manuelle Änderungen in der Dogu-CR werden auf den Stand des Blueprints zurückgesetzt.
 
 #### PlatformConfig
+
+* Nur für v2-Dogus erlaubt
 
 Das Feld `platformConfig` bietet die Möglichkeit für die Ausführungsplattform (z.B. Kubernetes) spezifische Konfigurationen zu übergeben.
 Mit dieser Konfiguration können Ressourcen und Reverse-Proxy-Konfigurationen definiert werden.
@@ -202,7 +263,7 @@ config:
 
 * Optional
 * Datentyp: map[string]Array<configEntry>
-* Inhalt: Setzt Konfigurationen für Dogus.
+* Inhalt: Setzt Konfigurationen für Dogus. Nur für v2-Dogus erlaubt, v3-Dogus werden über `values` und `mappedValues` konfiguriert.
 * Beispiel:
 ```
 config:
@@ -258,3 +319,47 @@ Die `SecretReference` kann genutzt werden, um statt eines `value` einen `key` au
 * Datentyp: string
 * Inhalt: Gibt den Namen des Schlüssels aus dem Secret an.
 * Beispiel: `key: "my-secret-key"`
+
+## Beispiel: v2- und v3-Dogus
+
+Das folgende Blueprint installiert ein v2-Dogu und ein v3-Dogu nebeneinander:
+
+```yaml
+apiVersion: k8s.cloudogu.com/v3
+kind: Blueprint
+metadata:
+  name: blueprint-with-v3-dogus
+spec:
+  displayName: "Mixed v2 and v3 dogus"
+  blueprint:
+    dogus:
+      # ein v2-Dogu (doguApiVersion ist standardmäßig v2)
+      - name: "official/postgresql"
+        version: "14.15-3"
+        platformConfig:
+          resource:
+            minVolumeSize: "5Gi"
+      # ein v3-Dogu, konfiguriert über values und mappedValues
+      - name: "official/redmine"
+        doguApiVersion: v3
+        version: "1.2.3"
+        values:
+          resources:
+            limits:
+              memory: "512Mi"
+        mappedValues:
+          mainLogLevel: "debug"
+    config:
+      dogus:
+        # Dogu-Konfiguration ist nur für v2-Dogus erlaubt
+        postgresql:
+          - key: "logging/root"
+            value: "INFO"
+```
+
+Diese Kombinationen machen ein Blueprint ungültig:
+
+* `platformConfig` für ein v3-Dogu
+* `values` oder `mappedValues` für ein v2-Dogu
+* Einträge unter `config.dogus` (auch sensible) für ein Dogu, das im Blueprint ein v3-Dogu ist
+* ein v2-Dogu, das ein v3-Dogu zwingend als Abhängigkeit braucht (v2-Dogus können nicht von v3-Dogus abhängen)

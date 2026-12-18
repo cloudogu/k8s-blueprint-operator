@@ -10,7 +10,7 @@ import (
 
 func SerializeBlueprintAndMask(blueprintSpec *domain.BlueprintSpec, manifest bpv3.BlueprintManifest, maskManifest *bpv3.BlueprintMaskManifest) error {
 	blueprint, blueprintErr := ConvertToBlueprintDomain(manifest)
-	blueprintMask, maskErr := ConvertToBlueprintMaskDomain(maskManifest)
+	blueprintMask, maskErr := ConvertToBlueprintMaskDomain(maskManifest, blueprint.Dogus)
 	serializationErr := errors.Join(blueprintErr, maskErr)
 	if serializationErr != nil {
 		return serializationErr
@@ -33,11 +33,15 @@ func ConvertBlueprintStatus(blueprintCR *bpv3.Blueprint) (domain.EffectiveBluepr
 	return effectiveBlueprint, nil
 }
 
-func ConvertToBlueprintDTO(blueprint domain.EffectiveBlueprint) bpv3.BlueprintManifest {
-	return bpv3.BlueprintManifest{
-		Dogus:  ConvertToDoguDTOs(blueprint.Dogus),
-		Config: ConvertToConfigDTO(blueprint.Config),
+func ConvertToBlueprintDTO(blueprint domain.EffectiveBlueprint) (bpv3.BlueprintManifest, error) {
+	dogus, err := ConvertToDoguDTOs(blueprint.Dogus)
+	if err != nil {
+		return bpv3.BlueprintManifest{}, fmt.Errorf("cannot serialize effective blueprint: %w", err)
 	}
+	return bpv3.BlueprintManifest{
+		Dogus:  dogus,
+		Config: ConvertToConfigDTO(blueprint.Config),
+	}, nil
 }
 
 func ConvertToBlueprintDomain(blueprint bpv3.BlueprintManifest) (domain.Blueprint, error) {
@@ -69,12 +73,13 @@ func ConvertToEffectiveBlueprintDomain(blueprint *bpv3.BlueprintManifest) (domai
 	}, nil
 }
 
-func ConvertToBlueprintMaskDomain(mask *bpv3.BlueprintMaskManifest) (domain.BlueprintMask, error) {
+// ConvertToBlueprintMaskDomain converts the mask. The blueprint dogus determine the version format of the mask dogus.
+func ConvertToBlueprintMaskDomain(mask *bpv3.BlueprintMaskManifest, blueprintDogus []domain.Dogu) (domain.BlueprintMask, error) {
 	if mask == nil {
 		return domain.BlueprintMask{}, nil
 	}
 
-	convertedDogus, err := ConvertMaskDogus(mask.Dogus)
+	convertedDogus, err := ConvertMaskDogus(mask.Dogus, blueprintDogus)
 
 	if err != nil {
 		return domain.BlueprintMask{}, fmt.Errorf("cannot deserialize blueprint mask: %w", err)

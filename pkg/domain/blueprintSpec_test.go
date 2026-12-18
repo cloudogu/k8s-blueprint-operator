@@ -13,13 +13,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 )
 
-var version3211, _ = core.ParseVersion("3.2.1-1")
-var version3212, _ = core.ParseVersion("3.2.1-2")
-var version3213, _ = core.ParseVersion("3.2.1-3")
+var version3211 = ecosystem.MustParseDoguVersion("3.2.1-1", ecosystem.DoguApiVersionV2)
+var version3212 = ecosystem.MustParseDoguVersion("3.2.1-2", ecosystem.DoguApiVersionV2)
+var version3213 = ecosystem.MustParseDoguVersion("3.2.1-3", ecosystem.DoguApiVersionV2)
 var subfolder = "subfolder"
 
 var k8sNginxStatic = cescommons.QualifiedName{Namespace: "k8s", SimpleName: "nginx-static"}
@@ -64,7 +63,7 @@ func Test_BlueprintSpec_Validate_emptyID(t *testing.T) {
 func Test_BlueprintSpec_Validate_combineErrors(t *testing.T) {
 	name, _ := cescommons.QualifiedNameFromString("/noNamespace")
 	spec := BlueprintSpec{
-		Blueprint:     Blueprint{Dogus: []Dogu{{Version: &core.Version{}, Absent: false}}},
+		Blueprint:     Blueprint{Dogus: []Dogu{{Version: &ecosystem.DoguVersion{}, Absent: false}}},
 		BlueprintMask: BlueprintMask{Dogus: []MaskDogu{{Name: name}}},
 	}
 
@@ -151,8 +150,8 @@ func Test_BlueprintSpec_CalculateEffectiveBlueprint(t *testing.T) {
 		}
 
 		maskedDogus := []MaskDogu{
-			{Name: officialDogu1, Version: version3212, Absent: false},
-			{Name: officialDogu2, Version: version3211, Absent: false},
+			{Name: officialDogu1, Version: &version3212, Absent: false},
+			{Name: officialDogu2, Version: &version3211, Absent: false},
 		}
 
 		spec := BlueprintSpec{
@@ -174,7 +173,7 @@ func Test_BlueprintSpec_CalculateEffectiveBlueprint(t *testing.T) {
 		}
 
 		maskedDogus := []MaskDogu{
-			{Name: officialDogu1, Version: version3211, Absent: true},
+			{Name: officialDogu1, Version: &version3211, Absent: true},
 			{Name: officialDogu2, Absent: true},
 		}
 
@@ -203,7 +202,7 @@ func Test_BlueprintSpec_CalculateEffectiveBlueprint(t *testing.T) {
 		}
 
 		maskedDogus := []MaskDogu{
-			{Name: premiumNexus, Version: version3211, Absent: false},
+			{Name: premiumNexus, Version: &version3211, Absent: false},
 		}
 
 		spec := BlueprintSpec{
@@ -223,7 +222,7 @@ func Test_BlueprintSpec_CalculateEffectiveBlueprint(t *testing.T) {
 		}
 
 		maskedDogus := []MaskDogu{
-			{Name: premiumNexus, Version: version3211, Absent: false},
+			{Name: premiumNexus, Version: &version3211, Absent: false},
 		}
 
 		spec := BlueprintSpec{
@@ -275,6 +274,32 @@ func Test_BlueprintSpec_CalculateEffectiveBlueprint(t *testing.T) {
 
 		require.Nil(t, err)
 		assert.Equal(t, dogus[0], spec.EffectiveBlueprint.Dogus[0], "effective blueprint should contain dogu with all field from the original blueprint")
+	})
+
+	t.Run("keep api version and values of v3 dogus if the mask overrides version or absent", func(t *testing.T) {
+		v3Version1 := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
+		v3Version2 := ecosystem.MustParseDoguVersion("1.1.0-rc.1", ecosystem.DoguApiVersionV3)
+		values := map[string]any{"replicas": float64(2), "nested": map[string]any{"key": "value"}}
+		mappedValues := map[string]string{"logLevel": "debug"}
+		dogus := []Dogu{
+			{Name: officialDogu1, ApiVersion: ecosystem.DoguApiVersionV3, Version: &v3Version1, Values: values, MappedValues: mappedValues},
+			{Name: officialDogu2, ApiVersion: ecosystem.DoguApiVersionV3, Version: &v3Version1, Values: values, MappedValues: mappedValues},
+		}
+		maskedDogus := []MaskDogu{
+			{Name: officialDogu1, Version: &v3Version2},
+			{Name: officialDogu2, Absent: true},
+		}
+
+		spec := BlueprintSpec{
+			Blueprint:     Blueprint{Dogus: dogus},
+			BlueprintMask: BlueprintMask{Dogus: maskedDogus},
+		}
+		err := spec.CalculateEffectiveBlueprint()
+
+		require.NoError(t, err)
+		require.Len(t, spec.EffectiveBlueprint.Dogus, 2)
+		assert.Equal(t, Dogu{Name: officialDogu1, ApiVersion: ecosystem.DoguApiVersionV3, Version: &v3Version2, Values: values, MappedValues: mappedValues}, spec.EffectiveBlueprint.Dogus[0])
+		assert.Equal(t, Dogu{Name: officialDogu2, ApiVersion: ecosystem.DoguApiVersionV3, Version: &v3Version1, Absent: true, Values: values, MappedValues: mappedValues}, spec.EffectiveBlueprint.Dogus[1])
 	})
 }
 

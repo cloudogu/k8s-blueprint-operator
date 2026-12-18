@@ -7,16 +7,17 @@ import (
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
 	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain"
+	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
 var (
-	version1_0_0_1, _  = core.ParseVersion("1.0.0-1")
-	version2_0_0_1, _  = core.ParseVersion("2.0.0-1")
-	version2_0_0_3, _  = core.ParseVersion("2.0.0-3")
-	version1_26_3_2, _ = core.ParseVersion("1.26.3-2")
+	version1_0_0_1  = ecosystem.MustParseDoguVersion("1.0.0-1", ecosystem.DoguApiVersionV2)
+	version2_0_0_1  = ecosystem.MustParseDoguVersion("2.0.0-1", ecosystem.DoguApiVersionV2)
+	version2_0_0_3  = ecosystem.MustParseDoguVersion("2.0.0-3", ecosystem.DoguApiVersionV2)
+	version1_26_3_2 = ecosystem.MustParseDoguVersion("1.26.3-2", ecosystem.DoguApiVersionV2)
 
 	officialNamespace   = cescommons.Namespace("official")
 	premiumNamespace    = cescommons.Namespace("premium")
@@ -57,7 +58,7 @@ func Test_checkDependencyVersion(t *testing.T) {
 		{name: "needs higher version", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &version2_0_0_1}, expectedVersion: ">2.0.0-1"}, wantErr: true},
 		{name: "no constraint", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &version2_0_0_1}, expectedVersion: ""}, wantErr: false},
 		{name: "not parsable expected version", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &version2_0_0_1}, expectedVersion: "abc"}, wantErr: true},
-		{name: "not parsable actual version", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &core.Version{Raw: "abc"}}, expectedVersion: "2.0.0-1"}, wantErr: true},
+		{name: "empty actual version", args: args{doguInBlueprint: domain.Dogu{Name: officialNginx, Version: &ecosystem.DoguVersion{}}, expectedVersion: "2.0.0-1"}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -262,7 +263,11 @@ func TestValidateDependenciesDomainUseCase_ValidateDependenciesForAllDogus_inter
 
 	RegistryMock.EXPECT().GetDogus(ctx, mock.Anything).Return(nil, &InternalError{Message: "my error"})
 	// when
-	err := useCase.ValidateDependenciesForAllDogus(ctx, domain.EffectiveBlueprint{})
+	err := useCase.ValidateDependenciesForAllDogus(ctx, domain.EffectiveBlueprint{
+		Dogus: []domain.Dogu{
+			{Name: officialRedmine, Version: &version1_0_0_1},
+		},
+	})
 	// then
 	require.Error(t, err)
 	var internalError *InternalError
@@ -286,4 +291,103 @@ func TestValidateDependenciesDomainUseCase_ValidateDependenciesForAllDogus_colle
 	assert.ErrorContains(t, err, "dependencies are not satisfied in effective blueprint")
 	assert.ErrorContains(t, err, "dependencies for dogu 'official/redmine' are not satisfied in blueprint: dependency 'postgres' in version '1.0.0-1' is not a present dogu in the effective blueprint")
 	assert.ErrorContains(t, err, "dependencies for dogu 'helloworld/bluespice' are not satisfied in blueprint: dependency 'official/mysql' in version '1.0.0-1' is not a present dogu in the effective blueprint")
+}
+
+func TestValidateDependenciesDomainUseCase_ValidateDependenciesForAllDogus_v3Dogus(t *testing.T) {
+	v3Version := ecosystem.MustParseDoguVersion("1.0.0-dev.1", ecosystem.DoguApiVersionV3)
+	redmineSpec := &core.Dogu{
+		Name:    "official/redmine",
+		Version: "1.0.0-1",
+		Dependencies: []core.Dependency{
+			{Type: core.DependencyTypeDogu, Name: "postgres", Version: "1.0.0-1"},
+		},
+	}
+	postgresSpec := &core.Dogu{Name: "official/postgres", Version: "1.0.0-1"}
+	redmineToLoad := cescommons.QualifiedVersion{Name: officialRedmine, Version: mustCoreVersion(version1_0_0_1)}
+	postgresToLoad := cescommons.QualifiedVersion{Name: officialPostgres, Version: mustCoreVersion(version1_0_0_1)}
+
+	t.Run("load dogu specifications only for v2 dogus", func(t *testing.T) {
+		// given
+		registryMock := NewMockRemoteDoguRegistry(t)
+		registryMock.EXPECT().GetDogus(ctx, []cescommons.QualifiedVersion{redmineToLoad, postgresToLoad}).
+			Return(map[cescommons.QualifiedName]*core.Dogu{officialRedmine: redmineSpec, officialPostgres: postgresSpec}, nil)
+		useCase := NewValidateDependenciesDomainUseCase(registryMock, false, false)
+		// when
+		err := useCase.ValidateDependenciesForAllDogus(ctx, domain.EffectiveBlueprint{
+			Dogus: []domain.Dogu{
+				{Name: officialRedmine, Version: &version1_0_0_1, ApiVersion: ecosystem.DoguApiVersionV2},
+				{Name: officialScm, Version: &v3Version, ApiVersion: ecosystem.DoguApiVersionV3},
+				{Name: officialPostgres, Version: &version1_0_0_1, ApiVersion: ecosystem.DoguApiVersionV2},
+			},
+		})
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("do not call the remote dogu registry without v2 dogus", func(t *testing.T) {
+		// given
+		registryMock := NewMockRemoteDoguRegistry(t)
+		useCase := NewValidateDependenciesDomainUseCase(registryMock, false, false)
+		// when
+		err := useCase.ValidateDependenciesForAllDogus(ctx, domain.EffectiveBlueprint{
+			Dogus: []domain.Dogu{
+				{Name: officialRedmine, Version: &v3Version, ApiVersion: ecosystem.DoguApiVersionV3},
+				{Name: officialPostgres, Version: &version1_0_0_1, ApiVersion: ecosystem.DoguApiVersionV2, Absent: true},
+			},
+		})
+		// then
+		require.NoError(t, err)
+	})
+
+	t.Run("v2 dogu must not depend on a v3 dogu", func(t *testing.T) {
+		// given
+		registryMock := NewMockRemoteDoguRegistry(t)
+		registryMock.EXPECT().GetDogus(ctx, []cescommons.QualifiedVersion{redmineToLoad}).
+			Return(map[cescommons.QualifiedName]*core.Dogu{officialRedmine: redmineSpec}, nil)
+		useCase := NewValidateDependenciesDomainUseCase(registryMock, false, false)
+		// when
+		err := useCase.ValidateDependenciesForAllDogus(ctx, domain.EffectiveBlueprint{
+			Dogus: []domain.Dogu{
+				{Name: officialRedmine, Version: &version1_0_0_1, ApiVersion: ecosystem.DoguApiVersionV2},
+				{Name: officialPostgres, Version: &v3Version, ApiVersion: ecosystem.DoguApiVersionV3},
+			},
+		})
+		// then
+		var invalidErr *domain.InvalidBlueprintError
+		require.ErrorAs(t, err, &invalidErr)
+		assert.ErrorContains(t, err, "dependencies for dogu 'official/redmine' are not satisfied in blueprint: "+
+			"dependency \"postgres\" is a V3 dogu in the blueprint; v2 dogus cannot depend on V3 dogus")
+	})
+
+	t.Run("optional dependency of a v2 dogu to a v3 dogu is ok", func(t *testing.T) {
+		// given
+		redmineWithOptionalPostgres := &core.Dogu{
+			Name:    "official/redmine",
+			Version: "1.0.0-1",
+			OptionalDependencies: []core.Dependency{
+				{Type: core.DependencyTypeDogu, Name: "postgres", Version: "1.0.0-1"},
+			},
+		}
+		registryMock := NewMockRemoteDoguRegistry(t)
+		registryMock.EXPECT().GetDogus(ctx, []cescommons.QualifiedVersion{redmineToLoad}).
+			Return(map[cescommons.QualifiedName]*core.Dogu{officialRedmine: redmineWithOptionalPostgres}, nil)
+		useCase := NewValidateDependenciesDomainUseCase(registryMock, false, false)
+		// when
+		err := useCase.ValidateDependenciesForAllDogus(ctx, domain.EffectiveBlueprint{
+			Dogus: []domain.Dogu{
+				{Name: officialRedmine, Version: &version1_0_0_1, ApiVersion: ecosystem.DoguApiVersionV2},
+				{Name: officialPostgres, Version: &v3Version, ApiVersion: ecosystem.DoguApiVersionV3},
+			},
+		})
+		// then
+		require.NoError(t, err)
+	})
+}
+
+func mustCoreVersion(version ecosystem.DoguVersion) core.Version {
+	coreVersion, ok := version.CoreVersion()
+	if !ok {
+		panic("not a v2 dogu version: " + version.String())
+	}
+	return coreVersion
 }

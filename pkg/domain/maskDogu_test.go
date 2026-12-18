@@ -1,10 +1,10 @@
 package domain
 
 import (
+	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"testing"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
-	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -26,8 +26,8 @@ func Test_MaskTargetDogu_validate_missingVersionOkayForAbsentDogu(t *testing.T) 
 }
 
 func Test_MaskTargetDogu_validate_defaultToPresentState(t *testing.T) {
-	version, _ := core.ParseVersion("2018-1")
-	dogu := MaskDogu{Name: officialDogu1, Version: version}
+	version := ecosystem.MustParseDoguVersion("2018-1", ecosystem.DoguApiVersionV2)
+	dogu := MaskDogu{Name: officialDogu1, Version: &version}
 
 	err := dogu.validate()
 

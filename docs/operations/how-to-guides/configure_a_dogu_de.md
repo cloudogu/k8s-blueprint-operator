@@ -9,6 +9,9 @@ Es gibt zwei Bereiche für die Konfiguration:
 1.  **Globale Konfiguration (`config.global`):** Diese Schlüssel-Wert-Paare gelten für das gesamte EcoSystem und sind für alle Dogus zugänglich.
 2.  **Dogu-spezifische Konfiguration (`config.dogus`):** Diese Schlüssel-Wert-Paare sind auf ein einzelnes Dogu ausgerichtet.
 
+> Beide Bereiche gelten für v2-Dogus. 
+> v3-Dogus werden anders konfiguriert, siehe [v3-Dogus konfigurieren](#v3-dogus-konfigurieren).
+
 ```yaml
 # blueprint.yaml
 spec:
@@ -113,6 +116,39 @@ config:
 
 ---
 
+## v3-Dogus konfigurieren
+
+v3-Dogus basieren auf Helm-Charts und haben keine Dogu-Konfiguration. Sie konfigurieren sie direkt am Dogu in `spec.blueprint.dogus`:
+
+- **`values`:** überschreibt Werte des Helm-Charts des Dogus. Die Struktur gibt das Dogu vor.
+- **`mappedValues`:** setzt Meta-Werte, die das Dogu auf Werte seines Charts abbildet, z.B. ein Log-Level für alle Container. Welche Schlüssel es gibt, legt das Dogu fest.
+
+### Beispiel
+
+```yaml
+dogus:
+  - name: "official/redmine"
+    doguApiVersion: v3
+    version: "1.2.3"
+    values:
+      resources:
+        limits:
+          memory: "512Mi"
+    mappedValues:
+      mainLogLevel: "debug"
+```
+
+### Das Blueprint bestimmt die Values
+
+Der Operator schreibt `values` und `mappedValues` in die Dogu-CR. Das Blueprint bestimmt sie vollständig:
+
+- Fehlen `values` oder `mappedValues` im Blueprint, werden sie in der Dogu-CR geleert.
+- Manuelle Änderungen an `values` oder `mappedValues` in der Dogu-CR werden auf den Stand des Blueprints zurückgesetzt.
+
+Um die Konfiguration eines v3-Dogus dauerhaft zu ändern, ändern Sie sie im Blueprint.
+
+---
+
 ## Konfigurationsregeln und Validierungen
 
 Der Blueprint-Operator erzwingt mehrere Regeln, um sicherzustellen, dass die Konfiguration gültig ist. Ein ungültiges Blueprint schlägt bei der Validierung fehl und wird nicht angewendet. Die folgenden Kombinationen sind **nicht erlaubt**:
@@ -122,6 +158,8 @@ Der Blueprint-Operator erzwingt mehrere Regeln, um sicherzustellen, dass die Kon
 - Ein Konfigurationseintrag kann **nicht** gleichzeitig einen `value` und eine `secretRef` haben.
 - Ein Konfigurationseintrag mit einer `secretRef` **muss** auch `sensitive: true` sein.
 - Ein Konfigurationseintrag mit `sensitive: true` **muss** `secretRef` verwenden und darf keinen Klartext-`value` haben.
+- Ein v3-Dogu darf **keine** Einträge unter `config.dogus` haben, auch keine sensiblen.
+- Ein v2-Dogu darf **keine** `values` oder `mappedValues` haben.
 
 ---
 
