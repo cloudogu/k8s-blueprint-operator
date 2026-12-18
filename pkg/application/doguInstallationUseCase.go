@@ -70,6 +70,11 @@ func (useCase *DoguInstallationUseCase) CheckDogusUpToDate(ctx context.Context) 
 	var dogusNotUpToDate []cescommons.SimpleName
 
 	for doguName, dogu := range installedDogus {
+		if dogu.IsV3 {
+			// v3 dogus are not managed by blueprint, and their config cannot be loaded via the v2 config map name
+			continue
+		}
+
 		versionUpToDate := dogu.IsVersionUpToDate()
 		if !versionUpToDate {
 			dogusNotUpToDate = append(dogusNotUpToDate, doguName)

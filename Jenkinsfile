@@ -1,6 +1,6 @@
 #!groovy
 
-@Library(['github.com/cloudogu/ces-build-lib@6.1.0'])
+@Library(['github.com/cloudogu/ces-build-lib@6.3.0'])
 import com.cloudogu.ces.cesbuildlib.*
 
 // Creating necessary git objects

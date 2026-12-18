@@ -9,7 +9,7 @@ import (
 	"github.com/cloudogu/cesapp-lib/core"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domain/ecosystem"
 	"github.com/cloudogu/k8s-blueprint-operator/v2/pkg/domainservice"
-	v2 "github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	"github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -39,23 +39,22 @@ func Test_doguInstallationRepo_GetByName(t *testing.T) {
 
 		// when
 		doguClientMock.EXPECT().Get(testCtx, "postgresql", metav1.GetOptions{}).Return(
-			&v2.Dogu{
-				TypeMeta: metav1.TypeMeta{},
-				ObjectMeta: metav1.ObjectMeta{
-					Name:            "postgresql",
-					ResourceVersion: crResourceVersion,
-				},
-				Spec: v2.DoguSpec{
-					Name:      "official/postgresql",
-					Version:   version3214.Raw,
-					Resources: v2.DoguResources{},
-					UpgradeConfig: v2.UpgradeConfig{
+			&v3beta1.Dogu{
+				TypeMeta:        metav1.TypeMeta{},
+				Name:            "postgresql",
+				ResourceVersion: crResourceVersion,
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       version3214.Raw,
+					Resources:     v3beta1.DoguResources{}, //nolint:staticcheck // legacy fields are still used by v2 dogus
+					UpgradeConfig: v3beta1.UpgradeConfig{
 						AllowNamespaceSwitch: false,
 					},
 				},
-				Status: v2.DoguStatus{
-					Status: v2.DoguStatusInstalled,
-					Health: v2.AvailableHealthStatus,
+				Status: v3beta1.DoguStatus{
+					Status: "installed",
+					Health: v3beta1.AvailableHealthStatus,
 				},
 			}, nil)
 		quantity2 := resource.MustParse("2Gi")
@@ -132,23 +131,21 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 	t.Run("should fail for multiple dogus", func(t *testing.T) {
 		// given
 		doguClientMock := NewMockDoguInterface(t)
-		doguList := &v2.DoguList{Items: []v2.Dogu{
+		doguList := &v3beta1.DoguList{Items: []v3beta1.Dogu{
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "postgresql",
-				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: "invalid",
+				Name: "postgresql",
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       "invalid",
 				},
 			},
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "ldap",
-				},
-				Spec: v2.DoguSpec{
-					Name:    "official/ldap",
-					Version: "invalid",
+				Name: "ldap",
+				Spec: v3beta1.DoguSpec{
+					Name:          "ldap",
+					DoguNamespace: "official",
+					Version:       "invalid",
 				},
 			},
 		}}
@@ -170,24 +167,22 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 		volumeQuantity2 := resource.MustParse("2Gi")
 		volumeQuantity3 := resource.MustParse("3Gi")
 		doguClientMock := NewMockDoguInterface(t)
-		doguList := &v2.DoguList{Items: []v2.Dogu{
+		doguList := &v3beta1.DoguList{Items: []v3beta1.Dogu{
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "postgresql",
-				},
-				Spec: v2.DoguSpec{
-					Name:    "official/postgresql",
-					Version: "1.2.3-1",
+				Name: "postgresql",
+				Spec: v3beta1.DoguSpec{
+					Name:          "postgresql",
+					DoguNamespace: "official",
+					Version:       "1.2.3-1",
 				},
 			},
 			{
-				ObjectMeta: metav1.ObjectMeta{
-					Name: "ldap",
-				},
-				Spec: v2.DoguSpec{
-					Name:    "official/ldap",
-					Version: "3.2.1-3",
-					Resources: v2.DoguResources{
+				Name: "ldap",
+				Spec: v3beta1.DoguSpec{
+					Name:          "ldap",
+					DoguNamespace: "official",
+					Version:       "3.2.1-3",
+					Resources: v3beta1.DoguResources{ //nolint:staticcheck // legacy fields are still used by v2 dogus
 						MinDataVolumeSize: volumeQuantity3,
 					},
 				},
@@ -219,6 +214,58 @@ func Test_doguInstallationRepo_GetAll(t *testing.T) {
 		//assert.Equal(t, expectedDoguInstallations, actual)
 		assert.Equal(t, expectedDoguInstallations["postgresql"], actual["postgresql"])
 		assert.Equal(t, expectedDoguInstallations["ldap"], actual["ldap"])
+	})
+	t.Run("should succeed for mixed v2 and v3 dogus", func(t *testing.T) {
+		// given
+		volumeQuantity2 := resource.MustParse("2Gi")
+		doguClientMock := NewMockDoguInterface(t)
+		doguList := &v3beta1.DoguList{Items: []v3beta1.Dogu{
+			{
+				Name: "postgresql",
+				Spec: v3beta1.DoguSpec{
+					Name:           "postgresql",
+					DoguNamespace:  "official",
+					Version:        "1.2.3-1",
+					DoguApiVersion: v3beta1.DoguApiVersionV2,
+				},
+				Status: v3beta1.DoguStatus{Health: v3beta1.AvailableHealthStatus},
+			},
+			{
+				Name: "ldap",
+				Spec: v3beta1.DoguSpec{
+					// a version which is invalid for v2 dogus and no minDataVolumeSize
+					Name:           "ldap",
+					DoguNamespace:  "official",
+					Version:        "3.1-beta3",
+					DoguApiVersion: v3beta1.DoguApiVersionV3,
+				},
+				Status: v3beta1.DoguStatus{Conditions: healthyCondition(metav1.ConditionFalse)},
+			},
+		}}
+		doguClientMock.EXPECT().List(testCtx, metav1.ListOptions{}).Return(doguList, nil)
+
+		sut := &doguInstallationRepo{doguClient: doguClientMock}
+
+		// when
+		actual, err := sut.GetAll(testCtx)
+
+		// then
+		require.NoError(t, err)
+		require.Len(t, actual, 2)
+		assert.Equal(t, &ecosystem.DoguInstallation{
+			Name:               postgresDoguName,
+			Version:            version1231,
+			Health:             ecosystem.AvailableHealthStatus,
+			MinVolumeSize:      &volumeQuantity2,
+			PersistenceContext: map[string]interface{}{"doguInstallationRepoContext": doguInstallationRepoContext{resourceVersion: ""}},
+		}, actual["postgresql"])
+		assert.Equal(t, &ecosystem.DoguInstallation{
+			Name:   ldapDoguName,
+			IsV3:   true,
+			Health: ecosystem.UnavailableHealthStatus,
+		}, actual["ldap"])
+		assert.False(t, actual["postgresql"].IsV3)
+		assert.True(t, actual["ldap"].IsV3)
 	})
 }
 
@@ -261,23 +308,23 @@ func Test_doguInstallationRepo_Create(t *testing.T) {
 		doguClientMock := NewMockDoguInterface(t)
 		repo := &doguInstallationRepo{doguClient: doguClientMock}
 
-		expectedDoguCr := &v2.Dogu{
-			ObjectMeta: metav1.ObjectMeta{
-				Name: string(postgresDoguName.SimpleName),
-				Labels: map[string]string{
-					"app":                          "ces",
-					"k8s.cloudogu.com/app":         "ces",
-					"dogu.name":                    string(postgresDoguName.SimpleName),
-					"k8s.cloudogu.com/dogu.name":   string(postgresDoguName.SimpleName),
-					"app.kubernetes.io/name":       string(postgresDoguName.SimpleName),
-					"app.kubernetes.io/version":    version3214.Raw,
-					"app.kubernetes.io/part-of":    "ces",
-					"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
-				},
+		expectedDoguCr := &v3beta1.Dogu{
+			Name: string(postgresDoguName.SimpleName),
+			Labels: map[string]string{
+				"app":                          "ces",
+				"k8s.cloudogu.com/app":         "ces",
+				"dogu.name":                    string(postgresDoguName.SimpleName),
+				"k8s.cloudogu.com/dogu.name":   string(postgresDoguName.SimpleName),
+				"app.kubernetes.io/name":       string(postgresDoguName.SimpleName),
+				"app.kubernetes.io/version":    version3214.Raw,
+				"app.kubernetes.io/part-of":    "ces",
+				"app.kubernetes.io/managed-by": "k8s-blueprint-operator",
 			},
-			Spec: v2.DoguSpec{
-				Name:    postgresDoguName.String(),
-				Version: version3214.Raw,
+			Spec: v3beta1.DoguSpec{
+				Name:           string(postgresDoguName.SimpleName),
+				DoguNamespace:  string(postgresDoguName.Namespace),
+				Version:        version3214.Raw,
+				DoguApiVersion: v3beta1.DoguApiVersionV2,
 			},
 		}
 		doguClientMock.EXPECT().Create(testCtx, expectedDoguCr, metav1.CreateOptions{}).Return(nil, nil)
@@ -322,7 +369,8 @@ func Test_doguInstallationRepo_Update(t *testing.T) {
 		repo := &doguInstallationRepo{doguClient: doguClientMock}
 
 		expectedDoguPatch := "{\"spec\":{" +
-			"\"name\":\"official/postgresql\"," +
+			"\"name\":\"postgresql\"," +
+			"\"doguNamespace\":\"official\"," +
 			"\"version\":\"3.2.1-4\"," +
 			"\"resources\":{" +
 			"\"dataVolumeSize\":\"\"," +

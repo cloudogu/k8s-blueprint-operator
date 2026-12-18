@@ -15,6 +15,7 @@ type BlueprintSpecValidationUseCase struct {
 	validateDependenciesUseCase validateDependenciesDomainUseCase
 	validateMountsUseCase       validateAdditionalMountsDomainUseCase
 	validateStorageClassUseCase validateDoguStorageClassDomainUseCase
+	validateV3DogusUseCase      validateV3DogusDomainUseCase
 }
 
 func NewBlueprintSpecValidationUseCase(
@@ -22,12 +23,14 @@ func NewBlueprintSpecValidationUseCase(
 	validateDependenciesUseCase validateDependenciesDomainUseCase,
 	validateMountsUseCase validateAdditionalMountsDomainUseCase,
 	validateStorageClassUseCase validateDoguStorageClassDomainUseCase,
+	validateV3DogusUseCase validateV3DogusDomainUseCase,
 ) *BlueprintSpecValidationUseCase {
 	return &BlueprintSpecValidationUseCase{
 		repo:                        repo,
 		validateDependenciesUseCase: validateDependenciesUseCase,
 		validateMountsUseCase:       validateMountsUseCase,
 		validateStorageClassUseCase: validateStorageClassUseCase,
+		validateV3DogusUseCase:      validateV3DogusUseCase,
 	}
 }
 
@@ -65,6 +68,7 @@ func (useCase *BlueprintSpecValidationUseCase) ValidateBlueprintSpecDynamically(
 		useCase.validateDependenciesUseCase.ValidateDependenciesForAllDogus(ctx, blueprint.EffectiveBlueprint),
 		useCase.validateMountsUseCase.ValidateAdditionalMounts(ctx, blueprint.EffectiveBlueprint),
 		useCase.validateStorageClassUseCase.ValidateDoguStorageClass(ctx, blueprint.EffectiveBlueprint),
+		useCase.validateV3DogusUseCase.ValidateNoV3Dogus(ctx, blueprint.EffectiveBlueprint),
 	)
 
 	if validationError != nil {

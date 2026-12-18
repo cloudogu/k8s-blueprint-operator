@@ -860,3 +860,43 @@ func TestConfig_GetSensitiveGlobalConfigReferences(t *testing.T) {
 		})
 	}
 }
+
+func TestConfig_GetDogusWithAnyChangedConfig(t *testing.T) {
+	normalConfig := ConfigEntry{Key: dogu1Key1.Key, Value: &confgiVal1}
+	sensitiveConfig := ConfigEntry{
+		Key:       dogu1Key1.Key,
+		Sensitive: true,
+		SecretRef: &SensitiveValueRef{SecretName: "mySecret", SecretKey: "myKey"},
+	}
+	absentConfig := ConfigEntry{Key: dogu1Key1.Key, Absent: true}
+
+	t.Run("should get dogus with normal, sensitive and absent config", func(t *testing.T) {
+		config := Config{
+			Dogus: map[cescommons.SimpleName]DoguConfigEntries{
+				dogu1:   {normalConfig},
+				dogu2:   {sensitiveConfig},
+				"dogu3": {absentConfig},
+			},
+		}
+
+		assert.ElementsMatch(t, []cescommons.SimpleName{dogu1, dogu2, "dogu3"}, config.GetDogusWithAnyChangedConfig())
+	})
+	t.Run("should get dogu only once with mixed config", func(t *testing.T) {
+		config := Config{
+			Dogus: map[cescommons.SimpleName]DoguConfigEntries{
+				dogu1: {normalConfig, sensitiveConfig},
+			},
+		}
+
+		assert.Equal(t, []cescommons.SimpleName{dogu1}, config.GetDogusWithAnyChangedConfig())
+	})
+	t.Run("should not get dogus without config entries", func(t *testing.T) {
+		config := Config{
+			Dogus: map[cescommons.SimpleName]DoguConfigEntries{
+				dogu1: {},
+			},
+		}
+
+		assert.Empty(t, config.GetDogusWithAnyChangedConfig())
+	})
+}

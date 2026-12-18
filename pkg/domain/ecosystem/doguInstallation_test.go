@@ -295,3 +295,9 @@ func TestDoguInstallation_IsConfigUpToDate(t *testing.T) {
 		})
 	}
 }
+
+func TestInstallDogu_IsNotV3(t *testing.T) {
+	dogu := InstallDogu(postgresqlQualifiedName, nil, nil, nil, nil)
+
+	assert.False(t, dogu.IsV3)
+}

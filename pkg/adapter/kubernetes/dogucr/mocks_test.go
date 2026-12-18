@@ -7,7 +7,8 @@ package dogucr
 import (
 	"context"
 
-	"github.com/cloudogu/k8s-dogu-lib/v2/api/v2"
+	v3beta10 "github.com/cloudogu/k8s-dogu-lib/v3/api/v3beta1"
+	"github.com/cloudogu/k8s-dogu-lib/v3/applyconfiguration/api/v3beta1"
 	mock "github.com/stretchr/testify/mock"
 	"k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
@@ -50,27 +51,175 @@ func (_m *MockDoguInterface) EXPECT() *MockDoguInterface_Expecter {
 	return &MockDoguInterface_Expecter{mock: &_m.Mock}
 }
 
+// Apply provides a mock function for the type MockDoguInterface
+func (_mock *MockDoguInterface) Apply(ctx context.Context, dogu *v3beta1.DoguApplyConfiguration, opts v1.ApplyOptions) (*v3beta10.Dogu, error) {
+	ret := _mock.Called(ctx, dogu, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Apply")
+	}
+
+	var r0 *v3beta10.Dogu
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta1.DoguApplyConfiguration, v1.ApplyOptions) (*v3beta10.Dogu, error)); ok {
+		return returnFunc(ctx, dogu, opts)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta1.DoguApplyConfiguration, v1.ApplyOptions) *v3beta10.Dogu); ok {
+		r0 = returnFunc(ctx, dogu, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3beta10.Dogu)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v3beta1.DoguApplyConfiguration, v1.ApplyOptions) error); ok {
+		r1 = returnFunc(ctx, dogu, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDoguInterface_Apply_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Apply'
+type MockDoguInterface_Apply_Call struct {
+	*mock.Call
+}
+
+// Apply is a helper method to define mock.On call
+//   - ctx context.Context
+//   - dogu *v3beta1.DoguApplyConfiguration
+//   - opts v1.ApplyOptions
+func (_e *MockDoguInterface_Expecter) Apply(ctx any, dogu any, opts any) *MockDoguInterface_Apply_Call {
+	return &MockDoguInterface_Apply_Call{Call: _e.mock.On("Apply", ctx, dogu, opts)}
+}
+
+func (_c *MockDoguInterface_Apply_Call) Run(run func(ctx context.Context, dogu *v3beta1.DoguApplyConfiguration, opts v1.ApplyOptions)) *MockDoguInterface_Apply_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *v3beta1.DoguApplyConfiguration
+		if args[1] != nil {
+			arg1 = args[1].(*v3beta1.DoguApplyConfiguration)
+		}
+		var arg2 v1.ApplyOptions
+		if args[2] != nil {
+			arg2 = args[2].(v1.ApplyOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDoguInterface_Apply_Call) Return(result *v3beta10.Dogu, err error) *MockDoguInterface_Apply_Call {
+	_c.Call.Return(result, err)
+	return _c
+}
+
+func (_c *MockDoguInterface_Apply_Call) RunAndReturn(run func(ctx context.Context, dogu *v3beta1.DoguApplyConfiguration, opts v1.ApplyOptions) (*v3beta10.Dogu, error)) *MockDoguInterface_Apply_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ApplyStatus provides a mock function for the type MockDoguInterface
+func (_mock *MockDoguInterface) ApplyStatus(ctx context.Context, dogu *v3beta1.DoguApplyConfiguration, opts v1.ApplyOptions) (*v3beta10.Dogu, error) {
+	ret := _mock.Called(ctx, dogu, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ApplyStatus")
+	}
+
+	var r0 *v3beta10.Dogu
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta1.DoguApplyConfiguration, v1.ApplyOptions) (*v3beta10.Dogu, error)); ok {
+		return returnFunc(ctx, dogu, opts)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta1.DoguApplyConfiguration, v1.ApplyOptions) *v3beta10.Dogu); ok {
+		r0 = returnFunc(ctx, dogu, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*v3beta10.Dogu)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v3beta1.DoguApplyConfiguration, v1.ApplyOptions) error); ok {
+		r1 = returnFunc(ctx, dogu, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockDoguInterface_ApplyStatus_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ApplyStatus'
+type MockDoguInterface_ApplyStatus_Call struct {
+	*mock.Call
+}
+
+// ApplyStatus is a helper method to define mock.On call
+//   - ctx context.Context
+//   - dogu *v3beta1.DoguApplyConfiguration
+//   - opts v1.ApplyOptions
+func (_e *MockDoguInterface_Expecter) ApplyStatus(ctx any, dogu any, opts any) *MockDoguInterface_ApplyStatus_Call {
+	return &MockDoguInterface_ApplyStatus_Call{Call: _e.mock.On("ApplyStatus", ctx, dogu, opts)}
+}
+
+func (_c *MockDoguInterface_ApplyStatus_Call) Run(run func(ctx context.Context, dogu *v3beta1.DoguApplyConfiguration, opts v1.ApplyOptions)) *MockDoguInterface_ApplyStatus_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *v3beta1.DoguApplyConfiguration
+		if args[1] != nil {
+			arg1 = args[1].(*v3beta1.DoguApplyConfiguration)
+		}
+		var arg2 v1.ApplyOptions
+		if args[2] != nil {
+			arg2 = args[2].(v1.ApplyOptions)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockDoguInterface_ApplyStatus_Call) Return(result *v3beta10.Dogu, err error) *MockDoguInterface_ApplyStatus_Call {
+	_c.Call.Return(result, err)
+	return _c
+}
+
+func (_c *MockDoguInterface_ApplyStatus_Call) RunAndReturn(run func(ctx context.Context, dogu *v3beta1.DoguApplyConfiguration, opts v1.ApplyOptions) (*v3beta10.Dogu, error)) *MockDoguInterface_ApplyStatus_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Create provides a mock function for the type MockDoguInterface
-func (_mock *MockDoguInterface) Create(ctx context.Context, dogu *v2.Dogu, opts v1.CreateOptions) (*v2.Dogu, error) {
+func (_mock *MockDoguInterface) Create(ctx context.Context, dogu *v3beta10.Dogu, opts v1.CreateOptions) (*v3beta10.Dogu, error) {
 	ret := _mock.Called(ctx, dogu, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Create")
 	}
 
-	var r0 *v2.Dogu
+	var r0 *v3beta10.Dogu
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.CreateOptions) (*v2.Dogu, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta10.Dogu, v1.CreateOptions) (*v3beta10.Dogu, error)); ok {
 		return returnFunc(ctx, dogu, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.CreateOptions) *v2.Dogu); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta10.Dogu, v1.CreateOptions) *v3beta10.Dogu); ok {
 		r0 = returnFunc(ctx, dogu, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
+			r0 = ret.Get(0).(*v3beta10.Dogu)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, v1.CreateOptions) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v3beta10.Dogu, v1.CreateOptions) error); ok {
 		r1 = returnFunc(ctx, dogu, opts)
 	} else {
 		r1 = ret.Error(1)
@@ -85,21 +234,21 @@ type MockDoguInterface_Create_Call struct {
 
 // Create is a helper method to define mock.On call
 //   - ctx context.Context
-//   - dogu *v2.Dogu
+//   - dogu *v3beta10.Dogu
 //   - opts v1.CreateOptions
 func (_e *MockDoguInterface_Expecter) Create(ctx any, dogu any, opts any) *MockDoguInterface_Create_Call {
 	return &MockDoguInterface_Create_Call{Call: _e.mock.On("Create", ctx, dogu, opts)}
 }
 
-func (_c *MockDoguInterface_Create_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, opts v1.CreateOptions)) *MockDoguInterface_Create_Call {
+func (_c *MockDoguInterface_Create_Call) Run(run func(ctx context.Context, dogu *v3beta10.Dogu, opts v1.CreateOptions)) *MockDoguInterface_Create_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *v2.Dogu
+		var arg1 *v3beta10.Dogu
 		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
+			arg1 = args[1].(*v3beta10.Dogu)
 		}
 		var arg2 v1.CreateOptions
 		if args[2] != nil {
@@ -114,12 +263,12 @@ func (_c *MockDoguInterface_Create_Call) Run(run func(ctx context.Context, dogu 
 	return _c
 }
 
-func (_c *MockDoguInterface_Create_Call) Return(dogu1 *v2.Dogu, err error) *MockDoguInterface_Create_Call {
+func (_c *MockDoguInterface_Create_Call) Return(dogu1 *v3beta10.Dogu, err error) *MockDoguInterface_Create_Call {
 	_c.Call.Return(dogu1, err)
 	return _c
 }
 
-func (_c *MockDoguInterface_Create_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, opts v1.CreateOptions) (*v2.Dogu, error)) *MockDoguInterface_Create_Call {
+func (_c *MockDoguInterface_Create_Call) RunAndReturn(run func(ctx context.Context, dogu *v3beta10.Dogu, opts v1.CreateOptions) (*v3beta10.Dogu, error)) *MockDoguInterface_Create_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -251,23 +400,23 @@ func (_c *MockDoguInterface_DeleteCollection_Call) RunAndReturn(run func(ctx con
 }
 
 // Get provides a mock function for the type MockDoguInterface
-func (_mock *MockDoguInterface) Get(ctx context.Context, name string, opts v1.GetOptions) (*v2.Dogu, error) {
+func (_mock *MockDoguInterface) Get(ctx context.Context, name string, opts v1.GetOptions) (*v3beta10.Dogu, error) {
 	ret := _mock.Called(ctx, name, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Get")
 	}
 
-	var r0 *v2.Dogu
+	var r0 *v3beta10.Dogu
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.GetOptions) (*v2.Dogu, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.GetOptions) (*v3beta10.Dogu, error)); ok {
 		return returnFunc(ctx, name, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.GetOptions) *v2.Dogu); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, v1.GetOptions) *v3beta10.Dogu); ok {
 		r0 = returnFunc(ctx, name, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
+			r0 = ret.Get(0).(*v3beta10.Dogu)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, v1.GetOptions) error); ok {
@@ -314,34 +463,34 @@ func (_c *MockDoguInterface_Get_Call) Run(run func(ctx context.Context, name str
 	return _c
 }
 
-func (_c *MockDoguInterface_Get_Call) Return(dogu *v2.Dogu, err error) *MockDoguInterface_Get_Call {
+func (_c *MockDoguInterface_Get_Call) Return(dogu *v3beta10.Dogu, err error) *MockDoguInterface_Get_Call {
 	_c.Call.Return(dogu, err)
 	return _c
 }
 
-func (_c *MockDoguInterface_Get_Call) RunAndReturn(run func(ctx context.Context, name string, opts v1.GetOptions) (*v2.Dogu, error)) *MockDoguInterface_Get_Call {
+func (_c *MockDoguInterface_Get_Call) RunAndReturn(run func(ctx context.Context, name string, opts v1.GetOptions) (*v3beta10.Dogu, error)) *MockDoguInterface_Get_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // List provides a mock function for the type MockDoguInterface
-func (_mock *MockDoguInterface) List(ctx context.Context, opts v1.ListOptions) (*v2.DoguList, error) {
+func (_mock *MockDoguInterface) List(ctx context.Context, opts v1.ListOptions) (*v3beta10.DoguList, error) {
 	ret := _mock.Called(ctx, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for List")
 	}
 
-	var r0 *v2.DoguList
+	var r0 *v3beta10.DoguList
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) (*v2.DoguList, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) (*v3beta10.DoguList, error)); ok {
 		return returnFunc(ctx, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) *v2.DoguList); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, v1.ListOptions) *v3beta10.DoguList); ok {
 		r0 = returnFunc(ctx, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.DoguList)
+			r0 = ret.Get(0).(*v3beta10.DoguList)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, v1.ListOptions) error); ok {
@@ -382,18 +531,18 @@ func (_c *MockDoguInterface_List_Call) Run(run func(ctx context.Context, opts v1
 	return _c
 }
 
-func (_c *MockDoguInterface_List_Call) Return(doguList *v2.DoguList, err error) *MockDoguInterface_List_Call {
+func (_c *MockDoguInterface_List_Call) Return(doguList *v3beta10.DoguList, err error) *MockDoguInterface_List_Call {
 	_c.Call.Return(doguList, err)
 	return _c
 }
 
-func (_c *MockDoguInterface_List_Call) RunAndReturn(run func(ctx context.Context, opts v1.ListOptions) (*v2.DoguList, error)) *MockDoguInterface_List_Call {
+func (_c *MockDoguInterface_List_Call) RunAndReturn(run func(ctx context.Context, opts v1.ListOptions) (*v3beta10.DoguList, error)) *MockDoguInterface_List_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Patch provides a mock function for the type MockDoguInterface
-func (_mock *MockDoguInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string) (*v2.Dogu, error) {
+func (_mock *MockDoguInterface) Patch(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string) (*v3beta10.Dogu, error) {
 	// string
 	_va := make([]any, len(subresources))
 	for _i := range subresources {
@@ -408,16 +557,16 @@ func (_mock *MockDoguInterface) Patch(ctx context.Context, name string, pt types
 		panic("no return value specified for Patch")
 	}
 
-	var r0 *v2.Dogu
+	var r0 *v3beta10.Dogu
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v1.PatchOptions, ...string) (*v2.Dogu, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v1.PatchOptions, ...string) (*v3beta10.Dogu, error)); ok {
 		return returnFunc(ctx, name, pt, data, opts, subresources...)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v1.PatchOptions, ...string) *v2.Dogu); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, types.PatchType, []byte, v1.PatchOptions, ...string) *v3beta10.Dogu); ok {
 		r0 = returnFunc(ctx, name, pt, data, opts, subresources...)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
+			r0 = ret.Get(0).(*v3beta10.Dogu)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, types.PatchType, []byte, v1.PatchOptions, ...string) error); ok {
@@ -487,37 +636,37 @@ func (_c *MockDoguInterface_Patch_Call) Run(run func(ctx context.Context, name s
 	return _c
 }
 
-func (_c *MockDoguInterface_Patch_Call) Return(result *v2.Dogu, err error) *MockDoguInterface_Patch_Call {
+func (_c *MockDoguInterface_Patch_Call) Return(result *v3beta10.Dogu, err error) *MockDoguInterface_Patch_Call {
 	_c.Call.Return(result, err)
 	return _c
 }
 
-func (_c *MockDoguInterface_Patch_Call) RunAndReturn(run func(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string) (*v2.Dogu, error)) *MockDoguInterface_Patch_Call {
+func (_c *MockDoguInterface_Patch_Call) RunAndReturn(run func(ctx context.Context, name string, pt types.PatchType, data []byte, opts v1.PatchOptions, subresources ...string) (*v3beta10.Dogu, error)) *MockDoguInterface_Patch_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Update provides a mock function for the type MockDoguInterface
-func (_mock *MockDoguInterface) Update(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions) (*v2.Dogu, error) {
+func (_mock *MockDoguInterface) Update(ctx context.Context, dogu *v3beta10.Dogu, opts v1.UpdateOptions) (*v3beta10.Dogu, error) {
 	ret := _mock.Called(ctx, dogu, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Update")
 	}
 
-	var r0 *v2.Dogu
+	var r0 *v3beta10.Dogu
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.UpdateOptions) (*v2.Dogu, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta10.Dogu, v1.UpdateOptions) (*v3beta10.Dogu, error)); ok {
 		return returnFunc(ctx, dogu, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.UpdateOptions) *v2.Dogu); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta10.Dogu, v1.UpdateOptions) *v3beta10.Dogu); ok {
 		r0 = returnFunc(ctx, dogu, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
+			r0 = ret.Get(0).(*v3beta10.Dogu)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, v1.UpdateOptions) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v3beta10.Dogu, v1.UpdateOptions) error); ok {
 		r1 = returnFunc(ctx, dogu, opts)
 	} else {
 		r1 = ret.Error(1)
@@ -532,21 +681,21 @@ type MockDoguInterface_Update_Call struct {
 
 // Update is a helper method to define mock.On call
 //   - ctx context.Context
-//   - dogu *v2.Dogu
+//   - dogu *v3beta10.Dogu
 //   - opts v1.UpdateOptions
 func (_e *MockDoguInterface_Expecter) Update(ctx any, dogu any, opts any) *MockDoguInterface_Update_Call {
 	return &MockDoguInterface_Update_Call{Call: _e.mock.On("Update", ctx, dogu, opts)}
 }
 
-func (_c *MockDoguInterface_Update_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions)) *MockDoguInterface_Update_Call {
+func (_c *MockDoguInterface_Update_Call) Run(run func(ctx context.Context, dogu *v3beta10.Dogu, opts v1.UpdateOptions)) *MockDoguInterface_Update_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *v2.Dogu
+		var arg1 *v3beta10.Dogu
 		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
+			arg1 = args[1].(*v3beta10.Dogu)
 		}
 		var arg2 v1.UpdateOptions
 		if args[2] != nil {
@@ -561,117 +710,37 @@ func (_c *MockDoguInterface_Update_Call) Run(run func(ctx context.Context, dogu 
 	return _c
 }
 
-func (_c *MockDoguInterface_Update_Call) Return(dogu1 *v2.Dogu, err error) *MockDoguInterface_Update_Call {
+func (_c *MockDoguInterface_Update_Call) Return(dogu1 *v3beta10.Dogu, err error) *MockDoguInterface_Update_Call {
 	_c.Call.Return(dogu1, err)
 	return _c
 }
 
-func (_c *MockDoguInterface_Update_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions) (*v2.Dogu, error)) *MockDoguInterface_Update_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateSpecWithRetry provides a mock function for the type MockDoguInterface
-func (_mock *MockDoguInterface) UpdateSpecWithRetry(ctx context.Context, dogu *v2.Dogu, modifySpecFn func(spec v2.DoguSpec) v2.DoguSpec, opts v1.UpdateOptions) (*v2.Dogu, error) {
-	ret := _mock.Called(ctx, dogu, modifySpecFn, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateSpecWithRetry")
-	}
-
-	var r0 *v2.Dogu
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, func(spec v2.DoguSpec) v2.DoguSpec, v1.UpdateOptions) (*v2.Dogu, error)); ok {
-		return returnFunc(ctx, dogu, modifySpecFn, opts)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, func(spec v2.DoguSpec) v2.DoguSpec, v1.UpdateOptions) *v2.Dogu); ok {
-		r0 = returnFunc(ctx, dogu, modifySpecFn, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, func(spec v2.DoguSpec) v2.DoguSpec, v1.UpdateOptions) error); ok {
-		r1 = returnFunc(ctx, dogu, modifySpecFn, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockDoguInterface_UpdateSpecWithRetry_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateSpecWithRetry'
-type MockDoguInterface_UpdateSpecWithRetry_Call struct {
-	*mock.Call
-}
-
-// UpdateSpecWithRetry is a helper method to define mock.On call
-//   - ctx context.Context
-//   - dogu *v2.Dogu
-//   - modifySpecFn func(spec v2.DoguSpec) v2.DoguSpec
-//   - opts v1.UpdateOptions
-func (_e *MockDoguInterface_Expecter) UpdateSpecWithRetry(ctx any, dogu any, modifySpecFn any, opts any) *MockDoguInterface_UpdateSpecWithRetry_Call {
-	return &MockDoguInterface_UpdateSpecWithRetry_Call{Call: _e.mock.On("UpdateSpecWithRetry", ctx, dogu, modifySpecFn, opts)}
-}
-
-func (_c *MockDoguInterface_UpdateSpecWithRetry_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, modifySpecFn func(spec v2.DoguSpec) v2.DoguSpec, opts v1.UpdateOptions)) *MockDoguInterface_UpdateSpecWithRetry_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v2.Dogu
-		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
-		}
-		var arg2 func(spec v2.DoguSpec) v2.DoguSpec
-		if args[2] != nil {
-			arg2 = args[2].(func(spec v2.DoguSpec) v2.DoguSpec)
-		}
-		var arg3 v1.UpdateOptions
-		if args[3] != nil {
-			arg3 = args[3].(v1.UpdateOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-		)
-	})
-	return _c
-}
-
-func (_c *MockDoguInterface_UpdateSpecWithRetry_Call) Return(result *v2.Dogu, err error) *MockDoguInterface_UpdateSpecWithRetry_Call {
-	_c.Call.Return(result, err)
-	return _c
-}
-
-func (_c *MockDoguInterface_UpdateSpecWithRetry_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, modifySpecFn func(spec v2.DoguSpec) v2.DoguSpec, opts v1.UpdateOptions) (*v2.Dogu, error)) *MockDoguInterface_UpdateSpecWithRetry_Call {
+func (_c *MockDoguInterface_Update_Call) RunAndReturn(run func(ctx context.Context, dogu *v3beta10.Dogu, opts v1.UpdateOptions) (*v3beta10.Dogu, error)) *MockDoguInterface_Update_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // UpdateStatus provides a mock function for the type MockDoguInterface
-func (_mock *MockDoguInterface) UpdateStatus(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions) (*v2.Dogu, error) {
+func (_mock *MockDoguInterface) UpdateStatus(ctx context.Context, dogu *v3beta10.Dogu, opts v1.UpdateOptions) (*v3beta10.Dogu, error) {
 	ret := _mock.Called(ctx, dogu, opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateStatus")
 	}
 
-	var r0 *v2.Dogu
+	var r0 *v3beta10.Dogu
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.UpdateOptions) (*v2.Dogu, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta10.Dogu, v1.UpdateOptions) (*v3beta10.Dogu, error)); ok {
 		return returnFunc(ctx, dogu, opts)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, v1.UpdateOptions) *v2.Dogu); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *v3beta10.Dogu, v1.UpdateOptions) *v3beta10.Dogu); ok {
 		r0 = returnFunc(ctx, dogu, opts)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
+			r0 = ret.Get(0).(*v3beta10.Dogu)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, v1.UpdateOptions) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *v3beta10.Dogu, v1.UpdateOptions) error); ok {
 		r1 = returnFunc(ctx, dogu, opts)
 	} else {
 		r1 = ret.Error(1)
@@ -686,21 +755,21 @@ type MockDoguInterface_UpdateStatus_Call struct {
 
 // UpdateStatus is a helper method to define mock.On call
 //   - ctx context.Context
-//   - dogu *v2.Dogu
+//   - dogu *v3beta10.Dogu
 //   - opts v1.UpdateOptions
 func (_e *MockDoguInterface_Expecter) UpdateStatus(ctx any, dogu any, opts any) *MockDoguInterface_UpdateStatus_Call {
 	return &MockDoguInterface_UpdateStatus_Call{Call: _e.mock.On("UpdateStatus", ctx, dogu, opts)}
 }
 
-func (_c *MockDoguInterface_UpdateStatus_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions)) *MockDoguInterface_UpdateStatus_Call {
+func (_c *MockDoguInterface_UpdateStatus_Call) Run(run func(ctx context.Context, dogu *v3beta10.Dogu, opts v1.UpdateOptions)) *MockDoguInterface_UpdateStatus_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *v2.Dogu
+		var arg1 *v3beta10.Dogu
 		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
+			arg1 = args[1].(*v3beta10.Dogu)
 		}
 		var arg2 v1.UpdateOptions
 		if args[2] != nil {
@@ -715,92 +784,12 @@ func (_c *MockDoguInterface_UpdateStatus_Call) Run(run func(ctx context.Context,
 	return _c
 }
 
-func (_c *MockDoguInterface_UpdateStatus_Call) Return(dogu1 *v2.Dogu, err error) *MockDoguInterface_UpdateStatus_Call {
+func (_c *MockDoguInterface_UpdateStatus_Call) Return(dogu1 *v3beta10.Dogu, err error) *MockDoguInterface_UpdateStatus_Call {
 	_c.Call.Return(dogu1, err)
 	return _c
 }
 
-func (_c *MockDoguInterface_UpdateStatus_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, opts v1.UpdateOptions) (*v2.Dogu, error)) *MockDoguInterface_UpdateStatus_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// UpdateStatusWithRetry provides a mock function for the type MockDoguInterface
-func (_mock *MockDoguInterface) UpdateStatusWithRetry(ctx context.Context, dogu *v2.Dogu, modifyStatusFn func(v2.DoguStatus) v2.DoguStatus, opts v1.UpdateOptions) (*v2.Dogu, error) {
-	ret := _mock.Called(ctx, dogu, modifyStatusFn, opts)
-
-	if len(ret) == 0 {
-		panic("no return value specified for UpdateStatusWithRetry")
-	}
-
-	var r0 *v2.Dogu
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, func(v2.DoguStatus) v2.DoguStatus, v1.UpdateOptions) (*v2.Dogu, error)); ok {
-		return returnFunc(ctx, dogu, modifyStatusFn, opts)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *v2.Dogu, func(v2.DoguStatus) v2.DoguStatus, v1.UpdateOptions) *v2.Dogu); ok {
-		r0 = returnFunc(ctx, dogu, modifyStatusFn, opts)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*v2.Dogu)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *v2.Dogu, func(v2.DoguStatus) v2.DoguStatus, v1.UpdateOptions) error); ok {
-		r1 = returnFunc(ctx, dogu, modifyStatusFn, opts)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockDoguInterface_UpdateStatusWithRetry_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateStatusWithRetry'
-type MockDoguInterface_UpdateStatusWithRetry_Call struct {
-	*mock.Call
-}
-
-// UpdateStatusWithRetry is a helper method to define mock.On call
-//   - ctx context.Context
-//   - dogu *v2.Dogu
-//   - modifyStatusFn func(v2.DoguStatus) v2.DoguStatus
-//   - opts v1.UpdateOptions
-func (_e *MockDoguInterface_Expecter) UpdateStatusWithRetry(ctx any, dogu any, modifyStatusFn any, opts any) *MockDoguInterface_UpdateStatusWithRetry_Call {
-	return &MockDoguInterface_UpdateStatusWithRetry_Call{Call: _e.mock.On("UpdateStatusWithRetry", ctx, dogu, modifyStatusFn, opts)}
-}
-
-func (_c *MockDoguInterface_UpdateStatusWithRetry_Call) Run(run func(ctx context.Context, dogu *v2.Dogu, modifyStatusFn func(v2.DoguStatus) v2.DoguStatus, opts v1.UpdateOptions)) *MockDoguInterface_UpdateStatusWithRetry_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 *v2.Dogu
-		if args[1] != nil {
-			arg1 = args[1].(*v2.Dogu)
-		}
-		var arg2 func(v2.DoguStatus) v2.DoguStatus
-		if args[2] != nil {
-			arg2 = args[2].(func(v2.DoguStatus) v2.DoguStatus)
-		}
-		var arg3 v1.UpdateOptions
-		if args[3] != nil {
-			arg3 = args[3].(v1.UpdateOptions)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-		)
-	})
-	return _c
-}
-
-func (_c *MockDoguInterface_UpdateStatusWithRetry_Call) Return(result *v2.Dogu, err error) *MockDoguInterface_UpdateStatusWithRetry_Call {
-	_c.Call.Return(result, err)
-	return _c
-}
-
-func (_c *MockDoguInterface_UpdateStatusWithRetry_Call) RunAndReturn(run func(ctx context.Context, dogu *v2.Dogu, modifyStatusFn func(v2.DoguStatus) v2.DoguStatus, opts v1.UpdateOptions) (*v2.Dogu, error)) *MockDoguInterface_UpdateStatusWithRetry_Call {
+func (_c *MockDoguInterface_UpdateStatus_Call) RunAndReturn(run func(ctx context.Context, dogu *v3beta10.Dogu, opts v1.UpdateOptions) (*v3beta10.Dogu, error)) *MockDoguInterface_UpdateStatus_Call {
 	_c.Call.Return(run)
 	return _c
 }

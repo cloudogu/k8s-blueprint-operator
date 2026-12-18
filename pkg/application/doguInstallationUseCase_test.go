@@ -622,6 +622,48 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 		require.NoError(t, err)
 		require.Empty(t, dogusNotUpToDate)
 	})
+	t.Run("ignore v3 dogus as they are not managed by blueprint", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"postgresql": {
+				Name:             postgresqlQualifiedName,
+				Version:          version3211,
+				InstalledVersion: version3211,
+				StartedAt:        timeJuly,
+			},
+			// v3 dogus are parsed without versions and their config cannot be loaded via the v2 config map name
+			"ldap": {
+				Name:   ldapQualifiedName,
+				IsV3:   true,
+				Health: ecosystem.AvailableHealthStatus,
+			},
+		}, nil)
+
+		globalConfigRepoMock := newMockGlobalConfigRepository(t)
+		globalConfigRepoMock.EXPECT().Get(testCtx).Return(config.GlobalConfig{Config: config.Config{LastUpdated: &timeMay}}, nil)
+		postgresDoguConf := config.DoguConfig{
+			DoguName: postgresqlQualifiedName.SimpleName,
+			Config:   config.Config{LastUpdated: &timeJune},
+		}
+		doguConfigRepoMock := newMockDoguConfigRepository(t)
+		doguConfigRepoMock.EXPECT().Get(testCtx, postgresqlQualifiedName.SimpleName).Return(postgresDoguConf, nil)
+		sensitveDoguConfigRepoMock := newMockSensitiveDoguConfigRepository(t)
+		sensitveDoguConfigRepoMock.EXPECT().Get(testCtx, postgresqlQualifiedName.SimpleName).Return(postgresDoguConf, nil)
+
+		useCase := &DoguInstallationUseCase{
+			doguRepo:                doguRepoMock,
+			globalConfigRepo:        globalConfigRepoMock,
+			doguConfigRepo:          doguConfigRepoMock,
+			sensitiveDoguConfigRepo: sensitveDoguConfigRepoMock,
+		}
+
+		// when
+		dogusNotUpToDate, err := useCase.CheckDogusUpToDate(testCtx)
+		// then
+		require.NoError(t, err)
+		require.Empty(t, dogusNotUpToDate)
+	})
 	t.Run("version is not up to date", func(t *testing.T) {
 		// given
 		doguRepoMock := newMockDoguInstallationRepository(t)
@@ -960,5 +1002,54 @@ func TestDoguInstallationUseCase_CheckDogusUpToDate(t *testing.T) {
 		// then
 		require.Error(t, err)
 		require.Nil(t, dogusNotUpToDate)
+	})
+}
+
+func TestDoguInstallationUseCase_CheckDoguHealth(t *testing.T) {
+	redmineQualifiedName := cescommons.QualifiedName{Namespace: "official", SimpleName: "redmine"}
+	scmQualifiedName := cescommons.QualifiedName{Namespace: "official", SimpleName: "scm"}
+	jenkinsQualifiedName := cescommons.QualifiedName{Namespace: "official", SimpleName: "jenkins"}
+
+	t.Run("should treat v2 and v3 dogus alike", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"postgresql": {Name: postgresqlQualifiedName, Health: ecosystem.AvailableHealthStatus},
+			"ldap":       {Name: ldapQualifiedName, IsV3: true, Health: ecosystem.AvailableHealthStatus},
+			"redmine":    {Name: redmineQualifiedName, Health: ecosystem.UnavailableHealthStatus},
+			"cas":        {Name: casQualifiedName, IsV3: true, Health: ecosystem.UnavailableHealthStatus},
+			"scm":        {Name: scmQualifiedName, Health: ecosystem.PendingHealthStatus},
+			"jenkins":    {Name: jenkinsQualifiedName, IsV3: true, Health: ecosystem.PendingHealthStatus},
+		}, nil)
+		sut := &DoguInstallationUseCase{doguRepo: doguRepoMock}
+
+		// when
+		result, err := sut.CheckDoguHealth(testCtx)
+
+		// then
+		require.NoError(t, err)
+		require.Len(t, result.DogusByStatus, 3)
+		assert.ElementsMatch(t, []cescommons.SimpleName{"postgresql", "ldap"}, result.DogusByStatus[ecosystem.AvailableHealthStatus])
+		assert.ElementsMatch(t, []cescommons.SimpleName{"redmine", "cas"}, result.DogusByStatus[ecosystem.UnavailableHealthStatus])
+		assert.ElementsMatch(t, []cescommons.SimpleName{"scm", "jenkins"}, result.DogusByStatus[ecosystem.PendingHealthStatus])
+		assert.False(t, result.AllHealthy())
+		assert.Equal(t, "4 dogu(s) are unhealthy: cas, jenkins, redmine, scm", result.String())
+	})
+
+	t.Run("should be healthy if all v2 and v3 dogus are healthy", func(t *testing.T) {
+		// given
+		doguRepoMock := newMockDoguInstallationRepository(t)
+		doguRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			"postgresql": {Name: postgresqlQualifiedName, Health: ecosystem.AvailableHealthStatus},
+			"ldap":       {Name: ldapQualifiedName, IsV3: true, Health: ecosystem.AvailableHealthStatus},
+		}, nil)
+		sut := &DoguInstallationUseCase{doguRepo: doguRepoMock}
+
+		// when
+		result, err := sut.CheckDoguHealth(testCtx)
+
+		// then
+		require.NoError(t, err)
+		assert.True(t, result.AllHealthy())
 	})
 }

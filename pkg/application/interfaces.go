@@ -119,3 +119,8 @@ type validateAdditionalMountsDomainUseCase interface {
 type validateDoguStorageClassDomainUseCase interface {
 	ValidateDoguStorageClass(ctx context.Context, effectiveBlueprint domain.EffectiveBlueprint) error
 }
+
+// validateV3DogusDomainUseCase is an interface for the domain service for better testability
+type validateV3DogusDomainUseCase interface {
+	ValidateNoV3Dogus(ctx context.Context, effectiveBlueprint domain.EffectiveBlueprint) error
+}
