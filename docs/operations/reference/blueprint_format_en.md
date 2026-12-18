@@ -48,7 +48,7 @@ A Dogu can contain the following fields:
 * Data type: string
 * Content: Specifies the version of the Dogu. The format depends on the `doguApiVersion`:
   * v2: the dogu version in the format `X.Y.Z-N`, e.g. `12.15-2`.
-  * v3: the chart version in semver format, e.g. `1.2.0`. Dev and prerelease versions such as `0.0.1-dev.3` or `1.0.0-rc.1` are allowed. The version must be complete, so `1.2` or `v1.2.0` are rejected.
+  * v3: the chart version in semver format, e.g. `1.2.0`. Dev and prerelease versions such as `0.0.1-dev.3` or `1.0.0-rc.1` are allowed.
     Build metadata (`+...`) is ignored when versions are compared, so `1.0.0-dev.3+abc` counts as equal to `1.0.0-dev.3`.
 * Example (v2): `version: "12.15-2"`
 * Example (v3): `version: "1.0.0-dev.3"`

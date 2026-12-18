@@ -49,7 +49,7 @@ func ParseDoguVersion(raw string, apiVersion DoguApiVersion) (DoguVersion, error
 		}
 		return DoguVersion{raw: raw, core: &coreVersion}, nil
 	case DoguApiVersionV3:
-		semverVersion, err := semver.StrictNewVersion(raw)
+		semverVersion, err := semver.NewVersion(raw)
 		if err != nil {
 			return DoguVersion{}, fmt.Errorf("could not parse v3 dogu version %q: %w", raw, err)
 		}
