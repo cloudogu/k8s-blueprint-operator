@@ -43,7 +43,10 @@ const (
 	ReasonLastApplyErrorAtDogus  = "DoguApplyFailure"
 	ReasonLastApplyErrorAtConfig = "ConfigApplyFailure"
 
+	// loggingKey is the dogu config key for the log level of v2 dogus.
 	loggingKey = "logging/root"
+	// mainLogLevelKey is the mapped value for the log level of v3 dogus.
+	mainLogLevelKey = "mainLogLevel"
 )
 
 var (
@@ -195,6 +198,28 @@ func removeLogLevelChangesFromConfig(config Config) Config {
 	return configCopy
 }
 
+// keepLogLevelOfInstalledV3Dogus returns the blueprint dogus with the log level from the dogu CRs of installed v3 dogus,
+// even if it is not set in the dogu CR. Dogus which get installed or migrated to v3 use the log level of the blueprint.
+// The given dogus are not modified.
+func keepLogLevelOfInstalledV3Dogus(blueprintDogus []Dogu, installedDogus map[cescommons.SimpleName]*ecosystem.DoguInstallation) []Dogu {
+	dogus := slices.Clone(blueprintDogus)
+	for i, dogu := range dogus {
+		installedDogu := installedDogus[dogu.Name.SimpleName]
+		if installedDogu == nil || !dogu.IsV3() || !installedDogu.IsV3() {
+			continue
+		}
+
+		mappedValues := map[string]string{}
+		maps.Copy(mappedValues, dogu.MappedValues)
+		delete(mappedValues, mainLogLevelKey)
+		if logLevel, isSet := installedDogu.MappedValues[mainLogLevelKey]; isSet {
+			mappedValues[mainLogLevelKey] = logLevel
+		}
+		dogus[i].MappedValues = mappedValues
+	}
+	return dogus
+}
+
 func (spec *BlueprintSpec) calculateEffectiveDogus() ([]Dogu, error) {
 	var effectiveDogus []Dogu
 	for _, dogu := range spec.Blueprint.Dogus {
@@ -272,11 +297,13 @@ func (spec *BlueprintSpec) DetermineStateDiff(
 	referencedGlobalConfig map[common.GlobalConfigKey]common.GlobalConfigValue,
 	isDebugModeActive bool,
 ) error {
-	doguDiffs := determineDoguDiffs(spec.EffectiveBlueprint.Dogus, ecosystemState.InstalledDogus)
+	dogus := spec.EffectiveBlueprint.Dogus
 	config := spec.EffectiveBlueprint.Config
 	if isDebugModeActive {
+		dogus = keepLogLevelOfInstalledV3Dogus(dogus, ecosystemState.InstalledDogus)
 		config = removeLogLevelChangesFromConfig(config)
 	}
+	doguDiffs := determineDoguDiffs(dogus, ecosystemState.InstalledDogus)
 	doguConfigDiffs, sensitiveDoguConfigDiffs, globalConfigDiffs := determineConfigDiffs(
 		config,
 		ecosystemState.GlobalConfig,

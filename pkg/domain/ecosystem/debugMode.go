@@ -11,6 +11,8 @@ type DebugMode struct {
 	Phase string
 }
 
+// IsActive returns true as long as the debug mode is not completed.
+// A failed debug mode is still active because the debug mode operator keeps retrying.
 func (d *DebugMode) IsActive() bool {
-	return d.Phase != DebugModeStatusComplete && d.Phase != DebugModeStatusFailed
+	return d.Phase != DebugModeStatusComplete
 }

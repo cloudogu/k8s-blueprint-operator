@@ -802,6 +802,56 @@ func TestStateDiffUseCase_DetermineStateDiff(t *testing.T) {
 		assert.Equal(t, expectedConfigDiff, blueprint.StateDiff.DoguConfigDiffs)
 	})
 
+	t.Run("should ignore log level changes of v2 and v3 dogus on failed debug mode", func(t *testing.T) {
+		// given
+		v3Version := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
+		blueprint := &domain.BlueprintSpec{
+			Id: "testBlueprint1",
+			EffectiveBlueprint: domain.EffectiveBlueprint{
+				Dogus: []domain.Dogu{
+					{Name: ldapQualifiedDoguName},
+					{Name: postfixQualifiedDoguName, Version: &v3Version, ApiVersion: ecosystem.DoguApiVersionV3, MappedValues: map[string]string{"mainLogLevel": "info"}},
+				},
+				Config: domain.Config{
+					Dogus: domain.DoguConfig{
+						"ldap": {{Key: ldapConfigKeyLogging1.Key, Value: (*config.Value)(&val1)}},
+					},
+				},
+			},
+		}
+
+		blueprintRepoMock := newMockBlueprintSpecRepository(t)
+		blueprintRepoMock.EXPECT().Update(testCtx, blueprint).Return(nil)
+		doguInstallRepoMock := newMockDoguInstallationRepository(t)
+		doguInstallRepoMock.EXPECT().GetAll(testCtx).Return(map[cescommons.SimpleName]*ecosystem.DoguInstallation{
+			ldap:    {Name: ldapQualifiedDoguName, Version: mustParseVersion(t, "1.1.1")},
+			postfix: {Name: postfixQualifiedDoguName, Version: v3Version, ApiVersion: ecosystem.DoguApiVersionV3, MappedValues: map[string]string{"mainLogLevel": "debug"}},
+		}, nil)
+		globalConfigRepoMock := newMockGlobalConfigRepository(t)
+		globalConfigRepoMock.EXPECT().Get(testCtx).Return(config.CreateGlobalConfig(config.Entries{}), nil)
+		doguConfigRepoMock := newMockDoguConfigRepository(t)
+		doguConfigRepoMock.EXPECT().GetAllExisting(testCtx, []cescommons.SimpleName{ldap}).Return(map[cescommons.SimpleName]config.DoguConfig{}, nil)
+		sensitiveDoguConfigRepoMock := newMockSensitiveDoguConfigRepository(t)
+		sensitiveDoguConfigRepoMock.EXPECT().GetAllExisting(testCtx, nilDoguNameList).Return(map[cescommons.SimpleName]config.DoguConfig{}, nil)
+		sensitiveConfigRefReaderMock := newMockSensitiveConfigRefReader(t)
+		sensitiveConfigRefReaderMock.EXPECT().GetValues(testCtx, map[common.DoguConfigKey]domain.SensitiveValueRef{}).Return(nil, nil)
+		sensitiveConfigRefReaderMock.EXPECT().GetGlobalValues(testCtx, map[common.GlobalConfigKey]domain.SensitiveValueRef{}).Return(nil, nil)
+		configRefReaderMock := newMockConfigRefReader(t)
+		configRefReaderMock.EXPECT().GetValues(testCtx, map[common.DoguConfigKey]domain.ConfigValueRef{}).Return(nil, nil)
+		configRefReaderMock.EXPECT().GetGlobalValues(testCtx, map[common.GlobalConfigKey]domain.ConfigValueRef{}).Return(nil, nil)
+		debugModeRepoMock := newMockDebugModeRepository(t)
+		debugModeRepoMock.EXPECT().GetSingleton(testCtx).Return(&ecosystem.DebugMode{Phase: ecosystem.DebugModeStatusFailed}, nil)
+
+		sut := NewStateDiffUseCase(blueprintRepoMock, doguInstallRepoMock, globalConfigRepoMock, doguConfigRepoMock, sensitiveDoguConfigRepoMock, sensitiveConfigRefReaderMock, configRefReaderMock, debugModeRepoMock)
+
+		// when
+		err := sut.DetermineStateDiff(testCtx, blueprint)
+
+		// then
+		require.NoError(t, err)
+		assert.False(t, blueprint.StateDiff.HasChanges())
+	})
+
 	t.Run("should not ignore loglevel configs on deactivated debug mode", func(t *testing.T) {
 		// given
 		blueprint := &domain.BlueprintSpec{

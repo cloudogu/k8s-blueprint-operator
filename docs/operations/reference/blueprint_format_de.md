@@ -108,6 +108,7 @@ dogus:
 > Das Blueprint bestimmt `values` und `mappedValues` eines v3-Dogus vollständig.
 > Fehlen sie im Blueprint, werden sie in der Dogu-CR geleert.
 > Manuelle Änderungen in der Dogu-CR werden auf den Stand des Blueprints zurückgesetzt.
+> Ausnahme: Solange der Debug-Mode aktiv ist, behalten installierte v3-Dogus den `mainLogLevel` aus der Dogu-CR, auch wenn er dort nicht gesetzt ist.
 
 #### PlatformConfig
 

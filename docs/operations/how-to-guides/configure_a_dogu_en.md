@@ -144,8 +144,19 @@ The operator writes `values` and `mappedValues` to the Dogu CR. The blueprint de
 
 - If `values` or `mappedValues` are missing in the blueprint, they are cleared in the Dogu CR.
 - Manual changes to `values` or `mappedValues` in the Dogu CR are rolled back to the state of the blueprint.
+- Exception: A separate rule applies to `mainLogLevel` in debug mode, see [Log Level in Debug Mode](#log-level-in-debug-mode).
 
 To change the configuration of a v3 dogu permanently, change it in the blueprint.
+
+### Log Level in Debug Mode
+
+While the debug mode is active, installed v3 dogus keep the `mainLogLevel` of the Dogu CR, even if it is not set there. All other changes to the dogu are still applied, e.g. version, `values` and other `mappedValues`.
+
+- The debug mode is active as long as the `debug-mode` CR exists and its phase is not `Completed`. It is also active in the phase `Failed`, because the debug mode operator keeps retrying.
+- A change of `mainLogLevel` in the blueprint only takes effect with the next reconciliation after the debug mode has ended.
+- If a v3 dogu is newly installed or a dogu is migrated from v2 to v3, the `mainLogLevel` of the blueprint applies.
+
+For v2 dogus, changes to `logging/root` are likewise only applied after the debug mode has ended.
 
 ---
 

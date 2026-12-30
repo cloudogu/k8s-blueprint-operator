@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"maps"
 	"testing"
 
 	cescommons "github.com/cloudogu/ces-commons-lib/dogu"
@@ -824,6 +825,129 @@ func Test_removeLogLevelChangesFromConfig(t *testing.T) {
 		assert.Empty(t, result.Dogus, "empty dogus map should remain empty")
 		assert.Empty(t, result.Global, "empty global config should remain empty")
 	})
+}
+
+func TestBlueprintSpec_DetermineStateDiff_mainLogLevelOfV3Dogus(t *testing.T) {
+	v1 := ecosystem.MustParseDoguVersion("1.0.0", ecosystem.DoguApiVersionV3)
+	v2 := ecosystem.MustParseDoguVersion("1.1.0", ecosystem.DoguApiVersionV3)
+
+	blueprintDogu := func(version ecosystem.DoguVersion, values map[string]any, mappedValues map[string]string) Dogu {
+		return Dogu{Name: officialNexus, Version: &version, ApiVersion: ecosystem.DoguApiVersionV3, Values: values, MappedValues: mappedValues}
+	}
+	installedDogu := func(mappedValues map[string]string) *ecosystem.DoguInstallation {
+		return &ecosystem.DoguInstallation{Name: officialNexus, Version: v1, InstalledVersion: v1, ApiVersion: ecosystem.DoguApiVersionV3, MappedValues: mappedValues}
+	}
+
+	tests := []struct {
+		name            string
+		debugModeActive bool
+		blueprint       Dogu
+		installed       *ecosystem.DoguInstallation
+		wantActions     []Action
+		// wantMappedValues are the mapped values which get written to the dogu CR
+		wantMappedValues map[string]string
+	}{
+		{
+			name:            "active: different log level is no change",
+			debugModeActive: true,
+			blueprint:       blueprintDogu(v1, nil, map[string]string{"mainLogLevel": "info"}),
+			installed:       installedDogu(map[string]string{"mainLogLevel": "debug"}),
+		},
+		{
+			name:            "active: log level only in blueprint is no change",
+			debugModeActive: true,
+			blueprint:       blueprintDogu(v1, nil, map[string]string{"mainLogLevel": "info"}),
+			installed:       installedDogu(nil),
+		},
+		{
+			name:            "active: log level only in dogu CR is no change",
+			debugModeActive: true,
+			blueprint:       blueprintDogu(v1, nil, nil),
+			installed:       installedDogu(map[string]string{"mainLogLevel": "debug"}),
+		},
+		{
+			name:             "active: other mapped value is applied, log level is kept",
+			debugModeActive:  true,
+			blueprint:        blueprintDogu(v1, nil, map[string]string{"mainLogLevel": "info", "other": "new"}),
+			installed:        installedDogu(map[string]string{"mainLogLevel": "debug", "other": "old", "manual": "x"}),
+			wantActions:      []Action{ActionUpdateDoguValues},
+			wantMappedValues: map[string]string{"mainLogLevel": "debug", "other": "new"},
+		},
+		{
+			name:             "active: other mapped value is applied, log level stays unset",
+			debugModeActive:  true,
+			blueprint:        blueprintDogu(v1, nil, map[string]string{"mainLogLevel": "info", "other": "new"}),
+			installed:        installedDogu(nil),
+			wantActions:      []Action{ActionUpdateDoguValues},
+			wantMappedValues: map[string]string{"other": "new"},
+		},
+		{
+			name:             "active: values are applied, log level only in dogu CR is kept",
+			debugModeActive:  true,
+			blueprint:        blueprintDogu(v1, map[string]any{"replicas": float64(2)}, nil),
+			installed:        installedDogu(map[string]string{"mainLogLevel": "debug"}),
+			wantActions:      []Action{ActionUpdateDoguValues},
+			wantMappedValues: map[string]string{"mainLogLevel": "debug"},
+		},
+		{
+			name:             "active: version is upgraded without touching the log level",
+			debugModeActive:  true,
+			blueprint:        blueprintDogu(v2, nil, map[string]string{"mainLogLevel": "info"}),
+			installed:        installedDogu(map[string]string{"mainLogLevel": "debug"}),
+			wantActions:      []Action{ActionUpgrade},
+			wantMappedValues: map[string]string{"mainLogLevel": "debug"},
+		},
+		{
+			name:             "active: installation uses log level of blueprint",
+			debugModeActive:  true,
+			blueprint:        blueprintDogu(v1, nil, map[string]string{"mainLogLevel": "info"}),
+			wantActions:      []Action{ActionInstall},
+			wantMappedValues: map[string]string{"mainLogLevel": "info"},
+		},
+		{
+			name:             "active: migration from v2 uses log level of blueprint",
+			debugModeActive:  true,
+			blueprint:        blueprintDogu(v1, nil, map[string]string{"mainLogLevel": "info"}),
+			installed:        &ecosystem.DoguInstallation{Name: officialNexus, Version: version3211, InstalledVersion: version3211, ApiVersion: ecosystem.DoguApiVersionV2},
+			wantActions:      []Action{ActionMigrateToV3},
+			wantMappedValues: map[string]string{"mainLogLevel": "info"},
+		},
+		{
+			name:             "inactive: log level of blueprint is applied",
+			blueprint:        blueprintDogu(v1, nil, map[string]string{"mainLogLevel": "info"}),
+			installed:        installedDogu(map[string]string{"mainLogLevel": "debug"}),
+			wantActions:      []Action{ActionUpdateDoguValues},
+			wantMappedValues: map[string]string{"mainLogLevel": "info"},
+		},
+		{
+			name:        "inactive: log level only in dogu CR is removed",
+			blueprint:   blueprintDogu(v1, nil, nil),
+			installed:   installedDogu(map[string]string{"mainLogLevel": "debug"}),
+			wantActions: []Action{ActionUpdateDoguValues},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			blueprintMappedValues := maps.Clone(tt.blueprint.MappedValues)
+			spec := BlueprintSpec{EffectiveBlueprint: EffectiveBlueprint{Dogus: []Dogu{tt.blueprint}}}
+			state := ecosystem.EcosystemState{InstalledDogus: map[cescommons.SimpleName]*ecosystem.DoguInstallation{}}
+			if tt.installed != nil {
+				state.InstalledDogus[tt.installed.Name.SimpleName] = tt.installed
+			}
+
+			err := spec.DetermineStateDiff(state, nil, nil, nil, nil, tt.debugModeActive)
+
+			require.NoError(t, err)
+			assert.Equal(t, blueprintMappedValues, spec.EffectiveBlueprint.Dogus[0].MappedValues, "the blueprint itself must not be changed")
+			if tt.wantActions == nil {
+				assert.Empty(t, spec.StateDiff.DoguDiffs)
+				return
+			}
+			require.Len(t, spec.StateDiff.DoguDiffs, 1)
+			assert.Equal(t, tt.wantActions, spec.StateDiff.DoguDiffs[0].NeededActions)
+			assert.Equal(t, tt.wantMappedValues, spec.StateDiff.DoguDiffs[0].Expected.MappedValues)
+		})
+	}
 }
 
 func TestBlueprintSpec_MarkBlueprintStopped(t *testing.T) {
