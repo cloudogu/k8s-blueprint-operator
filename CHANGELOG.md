@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#164] Support coexistence with V3 dogus
   - requires `k8s-dogu-operator-crd` >= 3.0.0
 - [#164] Events are published via the `events.k8s.io/v1` API
+- [#168] Keep `mainLogLevel` of installed V3 dogus while the debug mode is active
+- [#168] Treat the debug mode phase `Failed` as active, for V2 and V3 dogus
 
 ## [v3.4.1] - 2026-12-04
 ### Changed

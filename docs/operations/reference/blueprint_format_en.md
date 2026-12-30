@@ -108,6 +108,7 @@ dogus:
 > The blueprint owns `values` and `mappedValues` of a v3 dogu completely.
 > If they are missing in the blueprint, they are cleared in the Dogu CR.
 > Manual changes in the Dogu CR are rolled back to the state of the blueprint.
+> Exception: While the debug mode is active, installed v3 dogus keep the `mainLogLevel` of the Dogu CR, even if it is not set there.
 
 #### PlatformConfig
 
